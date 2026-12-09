@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: jobpulse
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${RESUME_DB_URL:jdbc:postgresql://localhost:5432/jobpulse}
+    username: ${RESUME_DB_USER:jobpulse}
+    password: ${RESUME_DB_PASSWORD:jobpulse}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

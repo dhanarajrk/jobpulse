@@ -1,0 +1,48 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+hs_err_pid*
+
+# Node / Vite (web/)
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Secrets and environment (never commit these)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+jwt-keys/
+
+# Deploy artifacts
+deploy/backups/
+*.sql.gz
+*.dump
+
+# Test and tool output
+.scannerwork/
+.vscode-test/
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Uploaded resumes (should never be stored, but just in case)
+uploads/
+*.pdf
+*.docx
+!docs/**/*.pdf

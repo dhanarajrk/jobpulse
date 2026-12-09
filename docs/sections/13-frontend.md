@@ -1,0 +1,14 @@
+## 13. Frontend Requirements
+
+React + Vite, JavaScript, Tailwind CSS, React Router. Every screen except Login and Privacy requires sign-in (redirect to Login when signed out). Screens:
+
+1. **Upload:** drag and drop, type and size check, progress, errors.
+2. **Profile review:** editable chips for skills (add, remove, change level), titles, cities; editable experience, project and education entries (title, company, dates, bullets); country and state selectors (default India and the state from the resume); a **Contact details** form (name, email, phone, location, links) labelled "Used only in your downloaded resume. Never sent to AI."; a "Find jobs" button that first saves any unsaved edits.
+3. **Results:** live list. Each card shows title, company, location, source badge, "posted X ago", score ring, matched skills (green), missing skills (amber), and an Apply button (`target="_blank" rel="noopener noreferrer"`). Filters: freshness, location scope (my city, my state, whole country), remote, include worldwide remote (off), include senior roles (off), source, min score (default 40). Sort: score (default) or newest. A Refresh button re-runs the search and bypasses the cache.
+4. **Portal links panel.**
+5. **Tailor panel (Phase 2):** each job card has a **"Tailor resume for this job"** button, hidden behind `VITE_FEATURE_TAILOR=false` until Phase 2. Nothing runs until it is clicked. The panel shows the rating, verdict, strengths and gaps; the ATS match percentage with a note that it is the app's own approximation; keywords split into covered, "you could add (you have evidence)" and "not in your profile"; `metricSuggestions` as prompts; the editable tailored resume; a plain-text preview ("how an ATS reads it"); Download PDF (default) and Download .docx; a Regenerate button; and "How I decided" (`toolTrace`). If contact details are missing it asks for them first.
+6. **Login and landing (public):** a short description of the app, a "Sign in with Google" button (a link to the server-side login flow, no Google JavaScript SDK), and a link to Privacy. After login the user lands on Upload.
+7. **Saved searches:** after a search, "Save this search" (name, daily email digest on or off). A page lists saved searches with pause, resume, delete and the date of the last digest.
+8. **Account and Privacy:** shows the signed-in email, Sign out, and "Delete my account and all data" with a confirmation. A public **Privacy** page explains what is stored and for how long, that resumes are deleted after extraction, that contact details are never sent to AI, and which third parties receive data (AI providers, job APIs, the email provider).
+
+UX rules: per-source loading and error chips; never block the list on a slow source; helpful empty state. A 401 triggers one silent token refresh and then a redirect to Login. Tokens live only in httpOnly cookies, never in localStorage.
