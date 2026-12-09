@@ -4,6 +4,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 6MB
   datasource:
     url: ${RESUME_DB_URL:jdbc:postgresql://localhost:5432/jobpulse}
     username: ${RESUME_DB_USER:jobpulse}
