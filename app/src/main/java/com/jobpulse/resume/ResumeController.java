@@ -16,15 +16,15 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/resumes")
 public class ResumeController {
 
-    private final ResumeTextExtractor extractor;
+    private final ResumeService resumeService;
 
-    public ResumeController(ResumeTextExtractor extractor) {
-        this.extractor = extractor;
+    public ResumeController(ResumeService resumeService) {
+        this.resumeService = resumeService;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResumeText upload(@RequestParam("file") MultipartFile file) {
-        return new ResumeText(extractor.extract(bytes(file)));
+    public UploadedProfile upload(@RequestParam("file") MultipartFile file) {
+        return resumeService.parse(bytes(file));
     }
 
     @ExceptionHandler(ResumeRejectedException.class)

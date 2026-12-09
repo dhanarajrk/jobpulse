@@ -1,0 +1,35 @@
+Priya Sharma
+Java Full Stack Developer
+priya.sharma@example.com | +91 98765 43210 | Bengaluru, Karnataka
+github.com/priyasharma | linkedin.com/in/priyasharma
+
+Summary
+Final-year B.Tech student passionate about backend development with Java and Spring Boot.
+
+Technical Skills
+Languages: Java, JavaScript, SQL
+Frameworks: Spring Boot, React
+Databases: MySQL, PostgreSQL
+Tools: Git, Docker
+
+Projects
+E-Commerce Backend | Java, Spring Boot
+- Built REST APIs with Java and Spring Boot
+- Used MySQL for persistence and Docker for deployment
+
+Education
+B.Tech in Computer Science
+PES University, Bengaluru
+2020 - 2024
+
+Experience
+Software Engineer Intern
+Acme Corp, Bengaluru
+Nov 2024 - Apr 2025
+- Developed Java microservices with Spring Boot
+- Wrote unit tests with JUnit
+
+Freelance Web Developer
+Self-employed, Remote
+Oct-Nov 2023
+- Built React landing pages

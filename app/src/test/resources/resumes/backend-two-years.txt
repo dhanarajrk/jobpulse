@@ -1,0 +1,30 @@
+Rahul Verma
+Backend Developer
+rahul.verma@example.com | +91 90000 11111 | Pune, Maharashtra
+
+Summary
+Backend developer with two years of experience building Java services.
+
+Skills
+Java, Spring Boot, Hibernate, PostgreSQL, AWS, Docker, Kubernetes, Kafka
+
+Experience
+Backend Developer
+Infosys, Pune
+Jan 2023 - Present
+- Built order services with Java and Spring Boot
+- Deployed services on AWS with Docker and Kubernetes
+
+Software Engineer
+TCS, Pune
+Jul 2022 - Dec 2022
+- Fixed legacy Java batch jobs
+
+Education
+B.E. in Information Technology
+Savitribai Phule Pune University
+2018 - 2022
+
+Projects
+Payment Gateway | Java, Spring Boot
+- Implemented idempotent payments with PostgreSQL and Kafka

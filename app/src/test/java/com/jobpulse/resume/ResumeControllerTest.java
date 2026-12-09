@@ -1,8 +1,10 @@
 package com.jobpulse.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jobpulse.common.skills.SkillCatalog;
+import com.jobpulse.common.skills.SkillMatcher;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -20,19 +27,48 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class ResumeControllerTest {
 
-    private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new ResumeController(new ResumeTextExtractor(new PiiStripper())))
-            .build();
+    private static final String RESUME = String.join("\n",
+            "Priya Sharma",
+            "Java Developer",
+            "priya@example.com | Bengaluru, Karnataka",
+            "Skills",
+            "Java, Spring Boot",
+            "Experience",
+            "Software Engineer",
+            "Acme Corp",
+            "Jan 2025 - Jun 2025",
+            "- Built REST APIs");
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final CandidateProfileRepository repository = mock(CandidateProfileRepository.class);
+    private final ResumeService service = new ResumeService(
+            new ResumeTextExtractor(),
+            new ContactExtractor(new Locations(objectMapper)),
+            new PiiStripper(),
+            new RuleBasedProfileParser(new SkillMatcher(new SkillCatalog(objectMapper)),
+                    new Locations(objectMapper), new TitleRules(objectMapper)),
+            repository,
+            () -> UUID.randomUUID(),
+            objectMapper);
+    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new ResumeController(service)).build();
+
+    @BeforeEach
+    void storeTheProfile() {
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
 
     @Test
-    void uploadsPdfAndReturnsCleanedText() throws Exception {
+    void uploadsPdfAndReturnsProfileWithContact() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "resume.pdf", MediaType.APPLICATION_PDF_VALUE,
-                ResumeFixtures.pdf("Java developer\njohn@example.com\nSkills: Spring Boot"));
+                ResumeFixtures.pdf(RESUME));
 
         mockMvc.perform(multipart("/api/resumes").file(file))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.text").value(containsString("Spring Boot")))
-                .andExpect(jsonPath("$.text").value(not(containsString("john@example.com"))));
+                .andExpect(jsonPath("$.profileId").exists())
+                .andExpect(jsonPath("$.profile.fullName").value("Priya Sharma"))
+                .andExpect(jsonPath("$.profile.contact.email").value("priya@example.com"))
+                .andExpect(jsonPath("$.profile.skills").isArray())
+                .andExpect(jsonPath("$.profile.skills[*].name", hasItem("Java")));
     }
 
     @Test
@@ -43,7 +79,7 @@ class ResumeControllerTest {
 
         mockMvc.perform(multipart("/api/resumes").file(file))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.text").value(containsString("B.Tech")));
+                .andExpect(jsonPath("$.profile.country").value("IN"));
     }
 
     @Test

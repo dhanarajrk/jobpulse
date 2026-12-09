@@ -1,0 +1,13 @@
+[
+  {"title": "Java Backend Developer", "allOf": ["Java", "Spring Boot"]},
+  {"title": "Full Stack Developer", "allOf": ["Java", "React"]},
+  {"title": "Full Stack Developer", "allOf": ["React", "Node.js"]},
+  {"title": "Frontend Developer", "allOf": ["React"], "noneOf": ["Node.js"]},
+  {"title": "Backend Developer", "allOf": ["Node.js"], "noneOf": ["React"]},
+  {"title": "Backend Developer", "allOf": ["Spring Boot"], "noneOf": ["Java"]},
+  {"title": "Python Developer", "allOf": ["Python"]},
+  {"title": "Data Analyst", "allOf": ["SQL", "Python"]},
+  {"title": "DevOps Engineer", "allOf": ["Docker", "Kubernetes"]},
+  {"title": "Android Developer", "allOf": ["Kotlin"]},
+  {"title": "QA Engineer", "allOf": ["Selenium"]}
+]

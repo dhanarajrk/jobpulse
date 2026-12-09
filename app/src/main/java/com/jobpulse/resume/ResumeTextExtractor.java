@@ -14,7 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
- * Verifies the real file type by magic bytes, extracts the text in memory and strips PII.
+ * Verifies the real file type by magic bytes and extracts the text in memory. The text is
+ * still raw here: the parser needs it to capture contact data before PII stripping.
  * Nothing is written to disk, so there is no upload file to clean up.
  */
 @Component
@@ -23,29 +24,21 @@ public class ResumeTextExtractor {
     public static final long MAX_BYTES = 5L * 1024 * 1024;
     private static final byte[] PDF_MAGIC = {'%', 'P', 'D', 'F'};
 
-    private final PiiStripper piiStripper;
-
-    public ResumeTextExtractor(PiiStripper piiStripper) {
-        this.piiStripper = piiStripper;
-    }
-
-    public String extract(byte[] file) {
+    public String extractRaw(byte[] file) {
         if (file == null || file.length == 0) {
             throw new ResumeRejectedException(HttpStatus.BAD_REQUEST, "The uploaded file is empty.");
         }
         if (file.length > MAX_BYTES) {
             throw new ResumeRejectedException(HttpStatus.PAYLOAD_TOO_LARGE, "The file is larger than 5 MB.");
         }
-        String text;
         if (startsWith(file, PDF_MAGIC)) {
-            text = readPdf(file);
-        } else if (isDocx(file)) {
-            text = readDocx(file);
-        } else {
-            throw new ResumeRejectedException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                    "Only PDF and DOCX files are accepted.");
+            return readPdf(file);
         }
-        return piiStripper.strip(text);
+        if (isDocx(file)) {
+            return readDocx(file);
+        }
+        throw new ResumeRejectedException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "Only PDF and DOCX files are accepted.");
     }
 
     private static boolean startsWith(byte[] file, byte[] magic) {
