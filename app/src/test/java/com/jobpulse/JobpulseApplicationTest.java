@@ -2,6 +2,10 @@ package com.jobpulse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jobpulse.resume.CandidateProfile;
+import com.jobpulse.resume.CandidateProfileRepository;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,11 +40,28 @@ class JobpulseApplicationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    CandidateProfileRepository repository;
+
     @Test
     void contextLoadsAndFlywayCreatesCandidateProfile() {
         Integer tables = jdbcTemplate.queryForObject(
                 "select count(*) from information_schema.tables where table_name = 'candidate_profile'",
                 Integer.class);
         assertThat(tables).isEqualTo(1);
+    }
+
+    @Test
+    void storesProfileJsonInJsonbColumn() {
+        UUID id = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        repository.saveAndFlush(new CandidateProfile(id, ownerId,
+                "{\"fullName\":\"Test User\",\"isFresher\":true}"));
+
+        Map<String, Object> row = jdbcTemplate.queryForMap(
+                "select owner_id, profile_json::text as profile_json from candidate_profile where id = ?", id);
+
+        assertThat(row.get("owner_id").toString()).isEqualTo(ownerId.toString());
+        assertThat((String) row.get("profile_json")).contains("Test User").contains("isFresher");
     }
 }
