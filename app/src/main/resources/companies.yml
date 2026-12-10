@@ -3,7 +3,17 @@
 # placeholder are unverified and should be checked against the ATS before use.
 greenhouse:
   - airbnb
+  - mongodb
+  - twilio
+  - crashplan
+  - 6sense
+  - miqdigital
   # - example-company # placeholder — verify the board slug before use
 lever:
   - spotify
+  - acceldata
+  - hevodata
+  - gohighlevel
+  - jumpcloud
+  - drivetrain
   # - example-company # placeholder — verify the site slug before use
