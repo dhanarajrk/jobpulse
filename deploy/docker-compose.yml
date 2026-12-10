@@ -28,5 +28,12 @@ services:
       timeout: 5s
       retries: 10
 
+  # Dev only: catches digest email on 1025, web UI on 8025. Never in production (spec 22: no published ports except Caddy).
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   postgres-data:

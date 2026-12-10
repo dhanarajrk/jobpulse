@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -12,12 +13,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobpulse.common.skills.SkillCatalog;
+import com.jobpulse.notify.DigestLogRepository;
+import com.jobpulse.notify.NotifyProperties;
+import com.jobpulse.notify.SavedSearch;
+import com.jobpulse.notify.SavedSearchController;
+import com.jobpulse.notify.SavedSearchRepository;
+import com.jobpulse.notify.SavedSearchService;
+import com.jobpulse.notify.UnsubscribeController;
+import com.jobpulse.notify.UnsubscribeTokenService;
 import com.jobpulse.resume.CandidateProfile;
 import com.jobpulse.resume.CandidateProfileRepository;
 import com.jobpulse.resume.Locations;
 import com.jobpulse.resume.ProfileController;
 import com.jobpulse.resume.ProfileService;
 import jakarta.servlet.http.Cookie;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,10 +46,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** End-to-end security slice: JWT entry point, request guard, ownership, refresh rotation. */
-@WebMvcTest(controllers = {AuthController.class, MeController.class, ProfileController.class})
+@WebMvcTest(controllers = {AuthController.class, MeController.class, ProfileController.class,
+        SavedSearchController.class, UnsubscribeController.class})
 @Import({SecurityConfig.class, TokenService.class, AppUserService.class,
         GoogleLoginSuccessHandler.class, AccountService.class, JwtOwnerResolver.class,
-        ProfileService.class, SecurityApiTest.TestBeans.class})
+        ProfileService.class, SavedSearchService.class, UnsubscribeTokenService.class,
+        SecurityApiTest.TestBeans.class})
 class SecurityApiTest {
 
     private static final String APP = "http://localhost:5173";
@@ -60,6 +72,16 @@ class SecurityApiTest {
         Locations locations(ObjectMapper mapper) {
             return new Locations(mapper);
         }
+
+        @Bean
+        NotifyProperties notifyProperties() {
+            return new NotifyProperties(APP, "digest@localhost", 50, "unsubscribe-test-secret");
+        }
+
+        @Bean
+        Clock clock() {
+            return Clock.systemUTC();
+        }
     }
 
     @Autowired
@@ -75,6 +97,14 @@ class SecurityApiTest {
     private RefreshTokenRepository refreshTokens;
     @MockBean
     private CandidateProfileRepository profiles;
+    @MockBean
+    private SavedSearchRepository savedSearches;
+    @MockBean
+    private DigestLogRepository digestLogs;
+    @Autowired
+    private UnsubscribeTokenService unsubscribeTokens;
+
+    private final Map<UUID, SavedSearch> savedStore = new LinkedHashMap<>();
 
     private final AppUser userA = new AppUser(UUID.randomUUID(), "sub-a", "a@example.com", "A");
     private final AppUser userB = new AppUser(UUID.randomUUID(), "sub-b", "b@example.com", "B");
@@ -84,6 +114,18 @@ class SecurityApiTest {
     @BeforeEach
     void setUp() throws Exception {
         byHash.clear();
+        savedStore.clear();
+        when(savedSearches.save(any(SavedSearch.class))).thenAnswer(inv -> {
+            SavedSearch s = inv.getArgument(0);
+            savedStore.put(s.getId(), s);
+            return s;
+        });
+        when(savedSearches.findById(any(UUID.class)))
+                .thenAnswer(inv -> Optional.ofNullable(savedStore.get(inv.getArgument(0))));
+        when(savedSearches.findByOwnerIdOrderByCreatedAtAsc(any(UUID.class))).thenAnswer(inv -> savedStore.values()
+                .stream().filter(s -> s.getOwnerId().equals(inv.getArgument(0))).toList());
+        when(savedSearches.countByOwnerId(any(UUID.class))).thenAnswer(inv -> savedStore.values().stream()
+                .filter(s -> s.getOwnerId().equals(inv.getArgument(0))).count());
         when(users.findById(userA.getId())).thenReturn(Optional.of(userA));
         when(users.findById(userB.getId())).thenReturn(Optional.of(userB));
         when(refreshTokens.save(any(RefreshToken.class))).thenAnswer(inv -> {
@@ -213,6 +255,68 @@ class SecurityApiTest {
         mockMvc.perform(get("/dev/login").header("Authorization",
                         "Bearer " + tokenService.issueAccessToken(userA)))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void savedSearchCreateListPauseAndOtherUser404() throws Exception {
+        String bearerA = "Bearer " + tokenService.issueAccessToken(userA);
+        String bearerB = "Bearer " + tokenService.issueAccessToken(userB);
+        String created = mockMvc.perform(post("/api/saved-searches")
+                        .header("Authorization", bearerA)
+                        .header("X-Requested-By", "job-finder")
+                        .header("Origin", APP)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Java jobs", "profileId", profileId.toString(),
+                                "maxAgeDays", 7, "digestEnabled", true))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Java jobs"))
+                .andReturn().getResponse().getContentAsString();
+        UUID savedId = UUID.fromString(objectMapper.readTree(created).get("id").asText());
+
+        mockMvc.perform(get("/api/saved-searches").header("Authorization", bearerA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+
+        mockMvc.perform(patch("/api/saved-searches/{id}", savedId)
+                        .header("Authorization", bearerB)
+                        .header("X-Requested-By", "job-finder")
+                        .header("Origin", APP)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"digestEnabled\":false}"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(patch("/api/saved-searches/{id}", savedId)
+                        .header("Authorization", bearerA)
+                        .header("X-Requested-By", "job-finder")
+                        .header("Origin", APP)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"digestEnabled\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.digestEnabled").value(false));
+    }
+
+    @Test
+    void unsubscribeConfirmationThenPostDisablesWithoutLogin() throws Exception {
+        SavedSearch saved = new SavedSearch(UUID.randomUUID(), userA.getId(), "a@example.com", "Java jobs",
+                "{}", "{}", true);
+        savedStore.put(saved.getId(), saved);
+        String token = unsubscribeTokens.createToken(saved.getId());
+
+        mockMvc.perform(get("/api/unsubscribe").param("token", token))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().string(org.hamcrest.Matchers.containsString("method=\"post\"")));
+        assertThat(saved.isDigestEnabled()).isTrue();
+
+        mockMvc.perform(post("/api/unsubscribe").param("token", token))
+                .andExpect(status().isOk());
+        assertThat(saved.isDigestEnabled()).isFalse();
+
+        mockMvc.perform(post("/api/unsubscribe").param("token", "bad.token"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/unsubscribe").param("token", "bad.token"))
+                .andExpect(status().isBadRequest());
     }
 
     private static com.jobpulse.resume.Profile profileJson() {

@@ -64,6 +64,10 @@ public class RequestGuardFilter extends OncePerRequestFilter {
         if (PUBLIC_PATHS.contains(request.getRequestURI())) {
             return true;
         }
+        // One-click unsubscribe POSTs carry no custom header; the signed token is the capability (spec 21.4).
+        if ("/api/unsubscribe".equals(request.getRequestURI())) {
+            return false;
+        }
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication != null && authentication.isAuthenticated()
                 && !(authentication instanceof AnonymousAuthenticationToken);

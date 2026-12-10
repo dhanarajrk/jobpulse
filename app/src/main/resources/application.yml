@@ -22,6 +22,11 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:redis}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
 
 jobpulse:
   auth:
@@ -33,6 +38,11 @@ jobpulse:
     cookie-domain: ${COOKIE_DOMAIN:}
     google-client-id: ${GOOGLE_CLIENT_ID:missing-google-client-id}
     google-client-secret: ${GOOGLE_CLIENT_SECRET:missing-google-client-secret}
+  notify:
+    app-base-url: ${APP_BASE_URL:http://localhost:5173}
+    from: ${MAIL_FROM:jobpulse@localhost}
+    min-score: ${DIGEST_MIN_SCORE:50}
+    signing-key: ${UNSUBSCRIBE_SIGNING_KEY:}
 
 ai:
   enabled: ${AI_ENABLED:false}

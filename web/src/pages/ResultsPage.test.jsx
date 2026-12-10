@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ResultsPage from './ResultsPage'
+import { createSavedSearch } from '../api/client'
 
 const instances = []
 
@@ -25,6 +26,7 @@ class FakeEventSource {
 
 vi.mock('../api/client', () => ({
   createSearch: vi.fn(async () => ({ searchId: 'next' })),
+  createSavedSearch: vi.fn(async () => ({ id: 'saved-1' })),
   getSearchResults: vi.fn(async () => ({
     searchId: 'search-1',
     profileId: 'profile-1',
@@ -67,6 +69,7 @@ describe('ResultsPage streaming', () => {
   beforeEach(() => {
     instances.length = 0
     global.EventSource = FakeEventSource
+    vi.mocked(createSavedSearch).mockClear()
   })
 
   it('re-sorts when a new batch arrives and shows a failing source chip', async () => {
@@ -95,6 +98,30 @@ describe('ResultsPage streaming', () => {
     const apply = screen.getAllByRole('link', { name: 'Apply' })[0]
     expect(apply).toHaveAttribute('target', '_blank')
     expect(apply).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('saves this search with the current search values', async () => {
+    render(
+      <MemoryRouter initialEntries={['/results/search-1']}>
+        <Routes>
+          <Route path="/results/:searchId" element={<ResultsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    const input = await screen.findByLabelText('Search name')
+    fireEvent.change(input, { target: { value: 'Java jobs in Pune' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save this search' }))
+
+    expect(await screen.findByText(/Saved\. Manage it/)).toBeInTheDocument()
+    expect(createSavedSearch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Java jobs in Pune',
+        profileId: 'profile-1',
+        scope: 'country',
+        digestEnabled: true,
+      }),
+    )
   })
 
   it('shows the portal links panel', async () => {

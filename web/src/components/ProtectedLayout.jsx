@@ -43,6 +43,9 @@ export default function ProtectedLayout() {
         <span className="font-semibold">JobPulse</span>
         <span className="flex items-center gap-4 text-sm">
           <span className="text-slate-600">{user.email}</span>
+          <Link to="/saved-searches" className="text-slate-700 underline">
+            Saved searches
+          </Link>
           <Link to="/account" className="text-slate-700 underline">
             Account
           </Link>

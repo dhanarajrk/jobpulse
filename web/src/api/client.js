@@ -71,6 +71,22 @@ export function createSearch(payload) {
   return request('/searches', { method: 'POST', body: JSON.stringify(payload) })
 }
 
+export function createSavedSearch(payload) {
+  return request('/saved-searches', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function getSavedSearches() {
+  return request('/saved-searches')
+}
+
+export function updateSavedSearch(id, patch) {
+  return request(`/saved-searches/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
+}
+
+export function deleteSavedSearch(id) {
+  return request(`/saved-searches/${id}`, { method: 'DELETE' })
+}
+
 export function getSearchResults(searchId) {
   return request(`/searches/${searchId}/results`)
 }

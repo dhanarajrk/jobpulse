@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { createSearch, getDeepLinks, getSearchResults, searchStreamUrl } from '../api/client'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { createSavedSearch, createSearch, getDeepLinks, getSearchResults, searchStreamUrl } from '../api/client'
 import { applyResultsView, mergeJobs, postedAgo } from './resultsView'
 
 const TAILOR_ENABLED = import.meta.env.VITE_FEATURE_TAILOR === 'true'
@@ -96,6 +96,10 @@ export default function ResultsPage() {
     minScore: 40,
     sort: 'score',
   })
+  const [saveName, setSaveName] = useState('')
+  const [saveDigest, setSaveDigest] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const eventSourceRef = useRef(null)
 
   useEffect(() => {
@@ -157,6 +161,33 @@ export default function ResultsPage() {
   )
   const set = (patch) => setView((current) => ({ ...current, ...patch }))
 
+  const saveSearch = async (e) => {
+    e.preventDefault()
+    if (!search || saving) return
+    setSaving(true)
+    setError('')
+    try {
+      await createSavedSearch({
+        name: saveName.trim(),
+        profileId: search.profileId,
+        maxAgeDays: search.maxAgeDays,
+        country: search.country,
+        state: search.state || undefined,
+        locations: search.locations,
+        scope: search.scope,
+        remoteOk: search.remoteOk,
+        includeGlobalRemote: search.includeGlobalRemote,
+        includeSeniorRoles: search.includeSeniorRoles,
+        digestEnabled: saveDigest,
+      })
+      setSaved(true)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const refresh = async () => {
     if (!search) return
     setError('')
@@ -198,6 +229,41 @@ export default function ResultsPage() {
           {error}
         </p>
       )}
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        {saved ? (
+          <p className="text-sm text-green-700">
+            Saved. Manage it on the{' '}
+            <Link to="/saved-searches" className="underline">
+              Saved searches page
+            </Link>
+            .
+          </p>
+        ) : (
+          <form onSubmit={saveSearch} className="flex flex-wrap items-end gap-3">
+            <label className="text-sm">
+              <span className="mb-1 block font-medium text-slate-700">Search name</span>
+              <input
+                value={saveName}
+                onChange={(e) => setSaveName(e.target.value)}
+                placeholder="e.g. Java jobs in Pune"
+                className="rounded border border-slate-300 px-2 py-1.5"
+              />
+            </label>
+            <label className="flex items-center gap-2 pb-1.5 text-sm">
+              <input type="checkbox" checked={saveDigest} onChange={(e) => setSaveDigest(e.target.checked)} />
+              Daily digest email
+            </label>
+            <button
+              type="submit"
+              disabled={!search || saving || !saveName.trim()}
+              className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
+            >
+              Save this search
+            </button>
+          </form>
+        )}
+      </section>
 
       <div className="flex flex-wrap gap-2" aria-label="Source status">
         {sourceNames.map((name) => {
