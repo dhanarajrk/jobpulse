@@ -1,0 +1,161 @@
+function Field({ label, value, onChange, placeholder, type = 'text' }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium text-slate-700">{label}</span>
+      <input
+        type={type}
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded border border-slate-300 px-3 py-2"
+      />
+    </label>
+  )
+}
+
+function BulletsField({ bullets, onChange }) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium text-slate-700">Bullets (one per line)</span>
+      <textarea
+        rows={3}
+        value={(bullets ?? []).join('\n')}
+        onChange={(e) => onChange(e.target.value.split('\n'))}
+        className="w-full rounded border border-slate-300 px-3 py-2"
+      />
+    </label>
+  )
+}
+
+function Entry({ children, onRemove }) {
+  return (
+    <li className="space-y-3 rounded border border-slate-200 bg-slate-50 p-4">
+      {children}
+      <button type="button" onClick={onRemove} className="text-sm text-red-600 hover:underline">
+        Remove entry
+      </button>
+    </li>
+  )
+}
+
+export function WorkHistoryEditor({ entries, onChange }) {
+  const update = (index, patch) =>
+    onChange(entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))
+
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-3">
+        {entries.map((entry, index) => (
+          <Entry key={index} onRemove={() => onChange(entries.filter((_, i) => i !== index))}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Job title" value={entry.title} onChange={(v) => update(index, { title: v })} />
+              <Field label="Company" value={entry.company} onChange={(v) => update(index, { company: v })} />
+              <Field
+                label="Start date"
+                value={entry.startDate}
+                placeholder="YYYY-MM"
+                onChange={(v) => update(index, { startDate: v })}
+              />
+              <Field
+                label="End date"
+                value={entry.endDate}
+                placeholder="YYYY-MM or present"
+                onChange={(v) => update(index, { endDate: v })}
+              />
+            </div>
+            <BulletsField bullets={entry.bullets} onChange={(v) => update(index, { bullets: v })} />
+          </Entry>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() =>
+          onChange([...entries, { title: '', company: '', startDate: '', endDate: '', months: 0, bullets: [] }])
+        }
+        className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+      >
+        Add experience
+      </button>
+    </div>
+  )
+}
+
+export function ProjectsEditor({ entries, onChange }) {
+  const update = (index, patch) =>
+    onChange(entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))
+
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-3">
+        {entries.map((entry, index) => (
+          <Entry key={index} onRemove={() => onChange(entries.filter((_, i) => i !== index))}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Project name" value={entry.name} onChange={(v) => update(index, { name: v })} />
+              <Field
+                label="Tech stack (comma separated)"
+                value={(entry.techStack ?? []).join(', ')}
+                onChange={(v) =>
+                  update(index, { techStack: v.split(',').map((item) => item.trim()).filter(Boolean) })
+                }
+              />
+            </div>
+            <Field label="Summary" value={entry.summary} onChange={(v) => update(index, { summary: v })} />
+            <BulletsField bullets={entry.bullets} onChange={(v) => update(index, { bullets: v })} />
+          </Entry>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => onChange([...entries, { name: '', techStack: [], summary: '', bullets: [] }])}
+        className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+      >
+        Add project
+      </button>
+    </div>
+  )
+}
+
+export function EducationEditor({ entries, onChange }) {
+  const update = (index, patch) =>
+    onChange(entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))
+
+  const number = (value) => (value === '' ? null : Number(value))
+
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-3">
+        {entries.map((entry, index) => (
+          <Entry key={index} onRemove={() => onChange(entries.filter((_, i) => i !== index))}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Degree" value={entry.degree} onChange={(v) => update(index, { degree: v })} />
+              <Field
+                label="Institution"
+                value={entry.institution}
+                onChange={(v) => update(index, { institution: v })}
+              />
+              <Field
+                label="Start year"
+                value={entry.startYear}
+                type="number"
+                onChange={(v) => update(index, { startYear: number(v) })}
+              />
+              <Field
+                label="End year"
+                value={entry.endYear}
+                type="number"
+                onChange={(v) => update(index, { endYear: number(v) })}
+              />
+            </div>
+          </Entry>
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => onChange([...entries, { degree: '', institution: '', startYear: null, endYear: null }])}
+        className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+      >
+        Add education
+      </button>
+    </div>
+  )
+}

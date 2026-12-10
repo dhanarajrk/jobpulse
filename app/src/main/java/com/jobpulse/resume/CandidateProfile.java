@@ -54,6 +54,10 @@ public class CandidateProfile {
         return profileJson;
     }
 
+    public void updateProfileJson(String profileJson) {
+        this.profileJson = profileJson;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
