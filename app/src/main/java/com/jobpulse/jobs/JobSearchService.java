@@ -4,11 +4,15 @@ import com.jobpulse.common.skills.SkillMatcher;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /** Fans out to sources, then normalizes, filters and dedupes (spec 9.5). */
 public class JobSearchService {
@@ -37,58 +41,103 @@ public class JobSearchService {
     }
 
     public List<Job> search(SearchRequest request) {
+        List<Job> jobs = Collections.synchronizedList(new ArrayList<>());
+        searchStreaming(request, new SourceListener() {
+            @Override
+            public void started(String source) {
+            }
+
+            @Override
+            public void jobs(String source, List<Job> batch) {
+                jobs.addAll(batch);
+            }
+
+            @Override
+            public void error(String source, String message) {
+                // A failing source never fails the search (spec 9.1).
+            }
+        });
+        return List.copyOf(jobs);
+    }
+
+    /**
+     * shortcut: cross-source dedupe is first-batch-wins, so a later batch cannot replace an
+     * earlier copy of the same job with a newer one. Upgrade if streaming dedupe matters.
+     */
+    public void searchStreaming(SearchRequest request, SourceListener listener) {
         Instant now = Instant.now();
-        List<Job> jobs = new ArrayList<>();
-        for (RawJob raw : fetchRaw(request)) {
-            Job job = normalizer.normalize(raw, request.country());
-            if (freshness.keep(job, now, request.maxAgeDays())) {
-                jobs.add(job);
+        Set<String> seen = new HashSet<>();
+        List<CompletableFuture<Void>> futures = new ArrayList<>();
+        for (JobSource source : sources) {
+            if (!source.supports(request)) {
+                continue;
+            }
+            listener.started(source.id());
+            CompletableFuture<Void> future = CompletableFuture
+                    .supplyAsync(() -> fetchCached(source, request), EXECUTOR)
+                    .orTimeout(sourceTimeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .handle((raw, error) -> {
+                        if (error != null) {
+                            listener.error(source.id(), message(error));
+                        } else {
+                            listener.jobs(source.id(), process(raw, request, now, seen));
+                        }
+                        return null;
+                    });
+            futures.add(future);
+        }
+        for (CompletableFuture<Void> future : futures) {
+            try {
+                future.join();
+            } catch (CompletionException ignored) {
+                // Already reported as source_error by the handle callback.
             }
         }
-        return Dedupe.apply(jobs).stream()
+    }
+
+    private List<Job> process(List<RawJob> rawJobs, SearchRequest request, Instant now, Set<String> seen) {
+        List<Job> jobs = new ArrayList<>();
+        if (rawJobs != null) {
+            for (RawJob raw : rawJobs) {
+                Job job = normalizer.normalize(raw, request.country());
+                if (freshness.keep(job, now, request.maxAgeDays())) {
+                    jobs.add(job);
+                }
+            }
+        }
+        List<Job> deduped = Dedupe.apply(jobs).stream()
                 .filter(job -> locationFilter.keep(job, request))
                 .filter(job -> relevanceFilter.keep(job, request))
                 .toList();
-    }
-
-    private List<RawJob> fetchRaw(SearchRequest request) {
-        List<CompletableFuture<List<RawJob>>> futures = new ArrayList<>();
-        for (JobSource source : sources) {
-            if (source.supports(request)) {
-                futures.add(CompletableFuture.supplyAsync(() -> fetchCached(source, request), EXECUTOR));
-            }
+        synchronized (seen) {
+            return deduped.stream().filter(job -> seen.add(Dedupe.key(job))).toList();
         }
-        List<RawJob> all = new ArrayList<>();
-        for (CompletableFuture<List<RawJob>> future : futures) {
-            try {
-                all.addAll(future.orTimeout(sourceTimeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS).join());
-            } catch (CompletionException e) {
-                // A failing or slow source must not fail the other sources.
-            }
-        }
-        return all;
     }
 
     private List<RawJob> fetchCached(JobSource source, SearchRequest request) {
         if (cache == null) {
-            return safeFetch(source, request);
+            return fetch(source, request);
         }
         // refresh skips the read but still stores the fresh result for later searches.
         List<RawJob> cached = request.refresh() ? null : cache.get(source.id(), request);
         if (cached != null) {
             return cached;
         }
-        List<RawJob> jobs = safeFetch(source, request);
+        List<RawJob> jobs = fetch(source, request);
         cache.put(source.id(), request, jobs);
         return jobs;
     }
 
-    private static List<RawJob> safeFetch(JobSource source, SearchRequest request) {
-        try {
-            List<RawJob> jobs = source.fetch(request);
-            return jobs == null ? List.of() : jobs;
-        } catch (Exception e) {
-            return List.of();
-        }
+    private static List<RawJob> fetch(JobSource source, SearchRequest request) {
+        List<RawJob> jobs = source.fetch(request);
+        return jobs == null ? List.of() : jobs;
+    }
+
+    private static String message(Throwable error) {
+        Throwable cause = error instanceof CompletionException && error.getCause() != null
+                ? error.getCause() : error;
+        String detail = cause.getMessage();
+        return detail == null || detail.isBlank()
+                ? cause.getClass().getSimpleName() : detail;
     }
 }

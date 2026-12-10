@@ -81,3 +81,21 @@ Verified on 2026-12-10 against the official OpenAPI spec at
   commercial use is a 14-day trial followed by a licence, and attribution is required. Up to eight
   queries per search are cached for 15 minutes in Redis, so a normal refresh of one search uses far
   fewer calls than the raw query count. Keys live only in `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`.
+
+### Deep links (9.3C, never fetched)
+
+Verified on 2026-12-11 against the portals' public search pages and current parameter guides.
+Templates live in `app/src/main/resources/deeplinks.yml`; `DeepLinks` only fills placeholders
+(`{keywords}`, `{location}`, `{days}`, `{seconds}`, `{slug}`, `{host}`) and encodes values.
+
+- LinkedIn: `GET https://www.linkedin.com/jobs/search/?keywords={q}&location={place}&f_TPR=r{seconds}`
+  where the freshness value is `r` plus seconds (86400/day, 604800/week).
+- Indeed: `GET https://{host}/jobs?q={q}&l={place}&fromage={days}`; the country is the subdomain
+  (`in.indeed.com` for India, `www.indeed.com` for the US) and `fromage` is days (1, 3, 7, 14).
+- Naukri: `GET https://www.naukri.com/{slug}-jobs?k={q}&l={place}&jobAge={days}`; `jobAge` is the
+  freshness window in days. The slug is the keywords lower-cased with hyphens.
+- Foundit: `GET https://www.foundit.in/srp/results?query={q}&locations={place}&jobFreshness={days}`;
+  `jobFreshness` is days. (The older `/search/jobs?query=&location=` form is not used.)
+
+These are plain links opened by the user in a browser. The app never requests them, so no portal
+terms about automated access apply. If a portal changes its parameters, edit `deeplinks.yml` only.

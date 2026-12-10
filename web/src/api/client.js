@@ -33,6 +33,22 @@ export function updateProfile(id, profile) {
   return request(`/profiles/${id}`, { method: 'PUT', body: JSON.stringify(profile) })
 }
 
+export function createSearch(payload) {
+  return request('/searches', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function getSearchResults(searchId) {
+  return request(`/searches/${searchId}/results`)
+}
+
+export function getDeepLinks(searchId) {
+  return request(`/searches/${searchId}/deeplinks`)
+}
+
+export function searchStreamUrl(searchId) {
+  return `${BASE}/searches/${searchId}/stream`
+}
+
 /** XHR because fetch cannot report upload progress. */
 export function uploadResume(file, onProgress) {
   return new Promise((resolve, reject) => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { getProfile, updateProfile } from '../api/client'
+import { useNavigate, useParams } from 'react-router-dom'
+import { createSearch, getProfile, updateProfile } from '../api/client'
 import { COUNTRIES, STATES } from '../constants/locations'
 import SkillsEditor from '../components/SkillsEditor'
 import StringChips from '../components/StringChips'
@@ -18,15 +18,34 @@ function Section({ title, children }) {
 
 export default function ProfilePage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [form, setForm] = useState({
+    maxAgeDays: 7,
+    country: 'IN',
+    state: '',
+    scope: 'country',
+    remoteOk: false,
+    includeGlobalRemote: false,
+    includeSeniorRoles: false,
+  })
 
   useEffect(() => {
     let active = true
     getProfile(id)
-      .then((loaded) => active && setProfile({ ...loaded, country: loaded.country ?? 'IN' }))
+      .then((loaded) => {
+        if (!active) return
+        setProfile({ ...loaded, country: loaded.country ?? 'IN' })
+        setForm((current) => ({
+          ...current,
+          country: loaded.country ?? 'IN',
+          state: loaded.state ?? '',
+        }))
+      })
       .catch((e) => active && setError(e.message))
     return () => {
       active = false
@@ -66,6 +85,38 @@ export default function ProfilePage() {
     }
   }
 
+  const setFormValue = (patch) => setForm((current) => ({ ...current, ...patch }))
+
+  /** Save the edited profile first, then search with the saved version (spec 11). */
+  const findJobs = async () => {
+    setSearching(true)
+    setError('')
+    try {
+      const saved = await updateProfile(id, profile)
+      setProfile(saved)
+      const { searchId } = await createSearch({
+        profileId: id,
+        maxAgeDays: Number(form.maxAgeDays),
+        country: form.country,
+        state: form.state || undefined,
+        locations:
+          form.scope === 'city'
+            ? (saved.preferredLocations ?? []).filter((v) => v.toLowerCase() !== 'remote')
+            : undefined,
+        scope: form.scope,
+        remoteOk: form.remoteOk,
+        includeGlobalRemote: form.includeGlobalRemote,
+        includeSeniorRoles: form.includeSeniorRoles,
+        refresh: false,
+      })
+      navigate(`/results/${searchId}`)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSearching(false)
+    }
+  }
+
   const states = STATES[profile.country] ?? []
   const stateOptions = profile.state && !states.includes(profile.state) ? [...states, profile.state] : states
 
@@ -90,11 +141,11 @@ export default function ProfilePage() {
           </button>
           <button
             type="button"
-            disabled
-            title="Job search arrives in a later step"
-            className="cursor-not-allowed rounded bg-slate-300 px-4 py-2 text-slate-600"
+            onClick={findJobs}
+            disabled={searching}
+            className="rounded bg-green-700 px-4 py-2 text-white disabled:opacity-50"
           >
-            Find jobs
+            {searching ? 'Starting search…' : 'Find jobs'}
           </button>
         </div>
       </header>
@@ -157,6 +208,106 @@ export default function ProfilePage() {
             />
           </label>
         </div>
+      </Section>
+
+      <Section title="Find jobs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-slate-700">Freshness</span>
+            <select
+              value={form.maxAgeDays}
+              onChange={(e) => setFormValue({ maxAgeDays: Number(e.target.value) })}
+              className="w-full rounded border border-slate-300 px-3 py-2"
+            >
+              {[1, 3, 7, 14].map((days) => (
+                <option key={days} value={days}>
+                  Last {days} day{days > 1 ? 's' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-slate-700">Country</span>
+            <select
+              value={form.country}
+              onChange={(e) =>
+                setFormValue({ country: e.target.value, state: STATES[e.target.value]?.includes(form.state) ? form.state : '' })
+              }
+              className="w-full rounded border border-slate-300 px-3 py-2"
+            >
+              {COUNTRIES.map((country) => (
+                <option key={country.code} value={country.code}>
+                  {country.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium text-slate-700">State</span>
+            <select
+              value={form.state}
+              onChange={(e) => setFormValue({ state: e.target.value })}
+              className="w-full rounded border border-slate-300 px-3 py-2"
+            >
+              <option value="">Any</option>
+              {(STATES[form.country] ?? []).map((state) => (
+                <option key={state} value={state}>
+                  {state}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium text-slate-700">Location scope</legend>
+          <div className="flex flex-wrap gap-4 text-sm">
+            {[
+              ['city', 'My city'],
+              ['state', 'My state'],
+              ['country', 'Whole country'],
+            ].map(([value, label]) => (
+              <label key={value} className="flex items-center gap-1.5">
+                <input
+                  type="radio"
+                  name="scope"
+                  value={value}
+                  checked={form.scope === value}
+                  onChange={(e) => setFormValue({ scope: e.target.value })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="flex flex-wrap gap-5 text-sm">
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={form.remoteOk}
+              onChange={(e) => setFormValue({ remoteOk: e.target.checked })}
+            />
+            Remote jobs are OK
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={form.includeGlobalRemote}
+              onChange={(e) => setFormValue({ includeGlobalRemote: e.target.checked })}
+            />
+            Include worldwide remote
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={form.includeSeniorRoles}
+              onChange={(e) => setFormValue({ includeSeniorRoles: e.target.checked })}
+            />
+            Include senior roles
+          </label>
+        </div>
+        <p className="text-sm text-slate-500">
+          Find jobs saves any edits above first, then searches with the saved profile.
+        </p>
       </Section>
 
       <Section title="Experience">
