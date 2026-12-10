@@ -23,6 +23,34 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:redis}
 
+ai:
+  enabled: ${AI_ENABLED:false}
+  providers: ${AI_PROVIDERS:groq,cloudflare,openrouter,gemini}
+  chain-budget: 15s
+  provider-timeout: 10s
+  cooldown: 5m
+  endpoints:
+    groq:
+      base-url: https://api.groq.com/openai/v1
+      api-key: ${GROQ_API_KEY:}
+      model: ${GROQ_MODEL:}
+      supports-tools: false
+    cloudflare:
+      base-url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:}/ai/v1
+      api-key: ${CLOUDFLARE_API_TOKEN:}
+      model: ${CLOUDFLARE_MODEL:}
+      supports-tools: false
+    openrouter:
+      base-url: https://openrouter.ai/api/v1
+      api-key: ${OPENROUTER_API_KEY:}
+      model: ${OPENROUTER_MODEL:}
+      supports-tools: false
+    gemini:
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:}
+      supports-tools: false
+
 management:
   endpoints:
     web:

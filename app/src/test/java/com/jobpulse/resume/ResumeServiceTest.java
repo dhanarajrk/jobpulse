@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobpulse.common.skills.SkillCatalog;
 import com.jobpulse.common.skills.SkillMatcher;
+import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -35,9 +37,14 @@ class ResumeServiceTest {
     private final ResumeService service = new ResumeService(
             extractor,
             new ContactExtractor(new Locations(objectMapper)),
-            new PiiStripper(),
-            new RuleBasedProfileParser(new SkillMatcher(new SkillCatalog(objectMapper)),
-                    new Locations(objectMapper), new TitleRules(objectMapper)),
+            new ProfileParser(
+                    new RuleBasedProfileParser(new SkillMatcher(new SkillCatalog(objectMapper)),
+                            new Locations(objectMapper), new TitleRules(objectMapper)),
+                    new AiProviderChain(List.of(), Duration.ofSeconds(15), Duration.ofMinutes(5),
+                            Duration.ofSeconds(10)),
+                    new PiiStripper(),
+                    new SkillMatcher(new SkillCatalog(objectMapper)),
+                    new Locations(objectMapper)),
             repository,
             () -> ownerId,
             objectMapper);

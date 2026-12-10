@@ -6,14 +6,13 @@ import com.jobpulse.common.OwnerResolver;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
-/** Upload pipeline: raw text, contact from raw, PII strip, parse, store. */
+/** Upload pipeline: raw text, contact from raw, parse (AI first, rule-based fallback), store. */
 @Service
 public class ResumeService {
 
     private final ResumeTextExtractor extractor;
     private final ContactExtractor contactExtractor;
-    private final PiiStripper piiStripper;
-    private final RuleBasedProfileParser parser;
+    private final ProfileParser parser;
     private final CandidateProfileRepository repository;
     private final OwnerResolver ownerResolver;
     private final ObjectMapper objectMapper;
@@ -21,14 +20,12 @@ public class ResumeService {
     public ResumeService(
             ResumeTextExtractor extractor,
             ContactExtractor contactExtractor,
-            PiiStripper piiStripper,
-            RuleBasedProfileParser parser,
+            ProfileParser parser,
             CandidateProfileRepository repository,
             OwnerResolver ownerResolver,
             ObjectMapper objectMapper) {
         this.extractor = extractor;
         this.contactExtractor = contactExtractor;
-        this.piiStripper = piiStripper;
         this.parser = parser;
         this.repository = repository;
         this.ownerResolver = ownerResolver;
@@ -38,7 +35,7 @@ public class ResumeService {
     public UploadedProfile parse(byte[] file) {
         String raw = extractor.extractRaw(file);
         Contact contact = contactExtractor.extract(raw);
-        Profile profile = parser.parse(piiStripper.strip(raw), contact);
+        Profile profile = parser.parse(raw, contact);
         CandidateProfile entity = new CandidateProfile(UUID.randomUUID(), ownerResolver.currentOwnerId(),
                 toJson(profile));
         repository.save(entity);

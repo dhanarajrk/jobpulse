@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,13 +37,16 @@ public class Locations {
 
     private final List<Place> cities;
     private final List<Place> states;
+    private final Set<String> countryCodes;
 
     public Locations(ObjectMapper objectMapper) {
         JsonNode root = read(objectMapper);
         List<Place> loadedCities = new ArrayList<>();
         List<Place> loadedStates = new ArrayList<>();
+        Set<String> loadedCountries = new LinkedHashSet<>();
         for (JsonNode country : root.path("countries")) {
             String code = country.get("code").asText();
+            loadedCountries.add(code.toUpperCase(Locale.ROOT));
             for (JsonNode state : country.path("states")) {
                 String name = state.asText();
                 loadedStates.add(new Place(name, name, code, aliasPattern(List.of(name))));
@@ -57,6 +61,7 @@ public class Locations {
         }
         this.cities = List.copyOf(loadedCities);
         this.states = List.copyOf(loadedStates);
+        this.countryCodes = Set.copyOf(loadedCountries);
     }
 
     public Resolved resolve(String text) {
@@ -100,6 +105,27 @@ public class Locations {
             }
         }
         return false;
+    }
+
+    /** True when the code is a country in locations.json (ISO alpha-2, case-insensitive). */
+    public boolean isCountry(String code) {
+        return code != null && countryCodes.contains(code.strip().toUpperCase(Locale.ROOT));
+    }
+
+    public boolean isState(String country, String name) {
+        return states.stream().anyMatch(place -> sameCountry(country, place.country()) && matches(place, name));
+    }
+
+    public boolean isCity(String country, String name) {
+        return cities.stream().anyMatch(place -> sameCountry(country, place.country()) && matches(place, name));
+    }
+
+    private static boolean sameCountry(String country, String placeCountry) {
+        return country != null && country.equalsIgnoreCase(placeCountry);
+    }
+
+    private static boolean matches(Place place, String value) {
+        return value != null && !value.isBlank() && place.pattern().matcher(value.strip()).matches();
     }
 
     private record Hit(int position, Place place) {
