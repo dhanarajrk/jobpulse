@@ -41,6 +41,7 @@ scraped. Board slugs live in `app/src/main/resources/companies.yml` (author exte
 |---|---|---|
 | Greenhouse | `GET https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true` | `{"jobs":[...],"meta":{...}}` |
 | Lever | `GET https://api.lever.co/v0/postings/{slug}?mode=json` | bare JSON array (`[]` is a valid empty result) |
+| Adzuna | `GET https://api.adzuna.com/v1/api/jobs/{country}/search/{page}` | `{"count":n,"results":[...]}` |
 
 Verified on 2026-12-10 against the official API docs and live endpoints:
 
@@ -54,3 +55,29 @@ Verified on 2026-12-10 against the official API docs and live endpoints:
   Confirmed slug: `spotify` (empty array at the time of checking).
 - Dates differ by source: Greenhouse is ISO text, Lever `createdAt` is epoch milliseconds.
   A missing/unparseable date keeps the job with a "date unknown" badge and ranks it below dated jobs.
+
+### Adzuna (keyed free API)
+
+Verified on 2026-12-10 against the official OpenAPI spec at
+`https://developer.adzuna.com/swagger/spec/test2.json` and the endpoint reference at
+`https://developer.adzuna.com/docs/search`.
+
+- The country is a **lowercase path segment**, not a query parameter. The spec enumerates
+  `gb, us, at, au, be, br, ca, ch, de, es, fr, in, it, mx, nl, nz, pl, sg, za`. India (`in`)
+  is supported. The page number is also a path segment (`/search/1`). An unsupported country
+  disables the source (`supports` returns false); missing `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`
+  disables it too, with no HTTP call.
+- Query parameters used: `app_id`, `app_key`, `results_per_page=20`, `what` (one generated query),
+  `where` (the search state, else the first city), `max_days_old` (the search freshness window) and
+  `sort_by=date`. An `Accept: application/json` header is sent to avoid the JSONP default.
+- Response fields used: `id`, `title`, `company.display_name`, `location.display_name`,
+  `description`, `redirect_url`, `created` (ISO-8601 instant) and `contract_type`
+  (`permanent` maps to `full-time`, `contract` to `contract`).
+- Differences from the ATS sources: `description` is truncated by Adzuna to 500 characters, so
+  skill detection sees a snippet rather than the full posting; `redirect_url` is an Adzuna-hosted
+  redirect that must be used for the apply link under Adzuna's terms, so dedupe cannot prefer a
+  company-owned ATS link for these jobs.
+- Published free limits are 25 requests/minute and 250/day (higher weekly and monthly caps);
+  commercial use is a 14-day trial followed by a licence, and attribution is required. Up to eight
+  queries per search are cached for 15 minutes in Redis, so a normal refresh of one search uses far
+  fewer calls than the raw query count. Keys live only in `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`.

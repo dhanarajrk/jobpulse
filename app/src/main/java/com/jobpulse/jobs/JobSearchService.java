@@ -21,12 +21,19 @@ public class JobSearchService {
     private final LocationFilter locationFilter = new LocationFilter();
     private final RelevanceFilter relevanceFilter = new RelevanceFilter();
     private final Duration sourceTimeout;
+    private final SourceResultCache cache;
 
     public JobSearchService(List<JobSource> sources, SkillMatcher skillMatcher, LocationResolver locationResolver,
             Duration sourceTimeout) {
+        this(sources, skillMatcher, locationResolver, sourceTimeout, null);
+    }
+
+    public JobSearchService(List<JobSource> sources, SkillMatcher skillMatcher, LocationResolver locationResolver,
+            Duration sourceTimeout, SourceResultCache cache) {
         this.sources = List.copyOf(sources);
         this.normalizer = new JobNormalizer(skillMatcher, locationResolver);
         this.sourceTimeout = sourceTimeout == null ? Duration.ofSeconds(8) : sourceTimeout;
+        this.cache = cache;
     }
 
     public List<Job> search(SearchRequest request) {
@@ -48,7 +55,7 @@ public class JobSearchService {
         List<CompletableFuture<List<RawJob>>> futures = new ArrayList<>();
         for (JobSource source : sources) {
             if (source.supports(request)) {
-                futures.add(CompletableFuture.supplyAsync(() -> safeFetch(source, request), EXECUTOR));
+                futures.add(CompletableFuture.supplyAsync(() -> fetchCached(source, request), EXECUTOR));
             }
         }
         List<RawJob> all = new ArrayList<>();
@@ -60,6 +67,20 @@ public class JobSearchService {
             }
         }
         return all;
+    }
+
+    private List<RawJob> fetchCached(JobSource source, SearchRequest request) {
+        if (cache == null) {
+            return safeFetch(source, request);
+        }
+        // refresh skips the read but still stores the fresh result for later searches.
+        List<RawJob> cached = request.refresh() ? null : cache.get(source.id(), request);
+        if (cached != null) {
+            return cached;
+        }
+        List<RawJob> jobs = safeFetch(source, request);
+        cache.put(source.id(), request, jobs);
+        return jobs;
     }
 
     private static List<RawJob> safeFetch(JobSource source, SearchRequest request) {
