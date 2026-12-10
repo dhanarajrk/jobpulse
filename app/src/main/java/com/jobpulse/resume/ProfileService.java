@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Reads and writes stored profiles, with the owner check and canonical skill names. */
 @Service
@@ -42,6 +43,11 @@ public class ProfileService {
         entity.updateProfileJson(write(normalized));
         repository.save(entity);
         return normalized;
+    }
+
+    @Transactional
+    public void deleteAllForCurrentUser() {
+        repository.deleteByOwnerId(ownerResolver.currentOwnerId());
     }
 
     private CandidateProfile owned(UUID id) {

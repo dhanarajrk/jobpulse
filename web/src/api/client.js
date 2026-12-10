@@ -1,7 +1,9 @@
 const BASE = import.meta.env.VITE_API_URL ?? '/api'
 
-async function request(path, options = {}) {
-  const response = await fetch(`${BASE}${path}`, {
+export const LOGIN_URL = `${BASE}/auth/login/google`
+
+function send(path, options = {}) {
+  return fetch(`${BASE}${path}`, {
     credentials: 'include',
     ...options,
     headers: {
@@ -10,6 +12,26 @@ async function request(path, options = {}) {
       ...options.headers,
     },
   })
+}
+
+/** One silent refresh; true when a fresh access cookie was issued. */
+export async function refreshAccess() {
+  try {
+    const response = await send('/auth/refresh', { method: 'POST' })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+async function request(path, options = {}, retried = false) {
+  const response = await send(path, options)
+  if (response.status === 401 && !retried && !path.startsWith('/auth/')) {
+    if (await refreshAccess()) {
+      return request(path, options, true)
+    }
+    window.location.assign('/login')
+  }
   if (!response.ok) {
     throw new Error(await problemDetail(response))
   }
@@ -23,6 +45,18 @@ async function problemDetail(response) {
   } catch {
     return `Request failed (${response.status})`
   }
+}
+
+export function getMe() {
+  return request('/me')
+}
+
+export function logout() {
+  return request('/auth/logout', { method: 'POST' })
+}
+
+export function deleteMe() {
+  return request('/me', { method: 'DELETE' })
 }
 
 export function getProfile(id) {
@@ -52,24 +86,36 @@ export function searchStreamUrl(searchId) {
 /** XHR because fetch cannot report upload progress. */
 export function uploadResume(file, onProgress) {
   return new Promise((resolve, reject) => {
-    const form = new FormData()
-    form.append('file', file)
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${BASE}/resumes`)
-    xhr.withCredentials = true
-    xhr.setRequestHeader('X-Requested-By', 'job-finder')
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
-    }
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(JSON.parse(xhr.responseText))
-      } else {
-        reject(new Error(parseProblem(xhr)))
+    const attempt = (retried) => {
+      const form = new FormData()
+      form.append('file', file)
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', `${BASE}/resumes`)
+      xhr.withCredentials = true
+      xhr.setRequestHeader('X-Requested-By', 'job-finder')
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
       }
+      xhr.onload = async () => {
+        if (xhr.status === 401 && !retried) {
+          if (await refreshAccess()) {
+            attempt(true)
+          } else {
+            window.location.assign('/login')
+            reject(new Error(parseProblem(xhr)))
+          }
+          return
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(JSON.parse(xhr.responseText))
+        } else {
+          reject(new Error(parseProblem(xhr)))
+        }
+      }
+      xhr.onerror = () => reject(new Error('The upload failed. Check your connection and try again.'))
+      xhr.send(form)
     }
-    xhr.onerror = () => reject(new Error('The upload failed. Check your connection and try again.'))
-    xhr.send(form)
+    attempt(false)
   })
 }
 

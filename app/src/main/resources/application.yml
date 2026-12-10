@@ -23,6 +23,17 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:redis}
 
+jobpulse:
+  auth:
+    issuer: ${JWT_ISSUER:jobpulse}
+    audience: ${JWT_AUDIENCE:job-finder}
+    app-base-url: ${APP_BASE_URL:http://localhost:5173}
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:}
+    cookie-domain: ${COOKIE_DOMAIN:}
+    google-client-id: ${GOOGLE_CLIENT_ID:missing-google-client-id}
+    google-client-secret: ${GOOGLE_CLIENT_SECRET:missing-google-client-secret}
+
 ai:
   enabled: ${AI_ENABLED:false}
   providers: ${AI_PROVIDERS:groq,cloudflare,openrouter,gemini}

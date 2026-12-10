@@ -99,3 +99,28 @@ Templates live in `app/src/main/resources/deeplinks.yml`; `DeepLinks` only fills
 
 These are plain links opened by the user in a browser. The app never requests them, so no portal
 terms about automated access apply. If a portal changes its parameters, edit `deeplinks.yml` only.
+
+## Google sign-in (OAuth2 Client + PKCE, A10)
+
+Verified on 2026-12-11 against the Spring Security 6.5 reference documentation and Google's
+OAuth 2.0 / consent-screen documentation. Setup steps live in `docs/auth.md`.
+
+- Spring Security: with `oauth2Login()`, `authorizationEndpoint().baseUri("/api/auth/login")`
+  makes `GET /api/auth/login/google` start the flow, and
+  `redirectionEndpoint().baseUri("/api/auth/callback/google")` plus the registration
+  `redirectUri "{baseUrl}/api/auth/callback/google"` must match the URI registered with Google.
+- PKCE is **not** automatic for a confidential (client-secret) client: the registration must set
+  `ClientSettings.requireProofKey(true)`, otherwise no `code_challenge` is sent. Verified by a
+  test asserting `code_challenge` and `code_challenge_method=S256` on the redirect to
+  `accounts.google.com`.
+- Spring Security 6.5 JWT classes live in `org.springframework.security.oauth2.jwt` and
+  `org.springframework.security.oauth2.jose.jws` (not `org.springframework.oauth2.*`); RS256 is
+  `SignatureAlgorithm.RS256`, and `ClientSettings` is the nested
+  `ClientRegistration.ClientSettings`.
+- Google: redirect URIs must be HTTPS, except `localhost` which is exempt; the `redirect_uri`
+  must match the registered value exactly (scheme and trailing characters included).
+- Consent screen **Testing** status normally limits sign-in to listed test users (max 100) and
+  expires refresh tokens after 7 days — but apps requesting only the basic scopes
+  (`openid`, `email`, `profile`) are exempt from the allowlist and the 7-day expiry and normally
+  need no verification review. We nevertheless recommend publishing the consent screen before a
+  public launch, and using separate Google projects for test and production.

@@ -219,8 +219,12 @@ public class SearchService {
         }
     }
 
-    private static void sendQuietly(SseEmitter emitter, String name, Object data) throws Exception {
-        emitter.send(SseEmitter.event().name(name).data(data));
+    private static void sendQuietly(SseEmitter emitter, String name, Object data) {
+        try {
+            emitter.send(SseEmitter.event().name(name).data(data));
+        } catch (Exception ignored) {
+            // Client went away.
+        }
     }
 
     private SearchState owned(UUID searchId) {
