@@ -7,9 +7,11 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +31,9 @@ public class Locations {
     public record Resolved(String country, String state, List<String> preferredLocations) {
     }
 
+    public record ResolvedPlace(String country, String state, String city) {
+    }
+
     private record Place(String name, String state, String country, Pattern pattern) {
     }
 
@@ -38,30 +43,34 @@ public class Locations {
     private final List<Place> cities;
     private final List<Place> states;
     private final Set<String> countryCodes;
+    private final Map<String, String> countryNames;
 
     public Locations(ObjectMapper objectMapper) {
         JsonNode root = read(objectMapper);
         List<Place> loadedCities = new ArrayList<>();
         List<Place> loadedStates = new ArrayList<>();
         Set<String> loadedCountries = new LinkedHashSet<>();
+        Map<String, String> names = new LinkedHashMap<>();
         for (JsonNode country : root.path("countries")) {
             String code = country.get("code").asText();
             loadedCountries.add(code.toUpperCase(Locale.ROOT));
+            names.put(code.toUpperCase(Locale.ROOT), country.path("name").asText());
             for (JsonNode state : country.path("states")) {
                 String name = state.asText();
                 loadedStates.add(new Place(name, name, code, aliasPattern(List.of(name))));
             }
             for (JsonNode city : country.path("cities")) {
-                List<String> names = new ArrayList<>();
-                names.add(city.get("name").asText());
-                city.path("aliases").forEach(alias -> names.add(alias.asText()));
+                List<String> aliases = new ArrayList<>();
+                aliases.add(city.get("name").asText());
+                city.path("aliases").forEach(alias -> aliases.add(alias.asText()));
                 loadedCities.add(new Place(city.get("name").asText(), city.get("state").asText(), code,
-                        aliasPattern(names)));
+                        aliasPattern(aliases)));
             }
         }
         this.cities = List.copyOf(loadedCities);
         this.states = List.copyOf(loadedStates);
         this.countryCodes = Set.copyOf(loadedCountries);
+        this.countryNames = Map.copyOf(names);
     }
 
     public Resolved resolve(String text) {
@@ -96,6 +105,32 @@ public class Locations {
             preferred.add("Remote");
         }
         return new Resolved(country, state, List.copyOf(preferred));
+    }
+
+    /**
+     * Resolves a location text strictly: no place matched means country is null
+     * (unlike {@link #resolve(String)} which defaults to the search country).
+     */
+    public ResolvedPlace resolvePlace(String text) {
+        String value = text == null ? "" : text;
+        for (Place city : cities) {
+            if (city.pattern().matcher(value).find()) {
+                return new ResolvedPlace(city.country(), city.state(), city.name());
+            }
+        }
+        for (Place statePlace : states) {
+            if (statePlace.pattern().matcher(value).find()) {
+                return new ResolvedPlace(statePlace.country(), statePlace.name(), null);
+            }
+        }
+        return new ResolvedPlace(null, null, null);
+    }
+
+    public String countryName(String code) {
+        if (code == null) {
+            return null;
+        }
+        return countryNames.get(code.strip().toUpperCase(Locale.ROOT));
     }
 
     public boolean mentionsCity(String line) {

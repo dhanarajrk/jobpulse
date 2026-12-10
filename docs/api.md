@@ -34,5 +34,23 @@ PII-stripped resume text; contact details are extracted locally and never sent.
 
 ## Job sources
 
-Not yet added (later tasks). Every source must be an official API, a public ATS endpoint or a
-generated deep link. LinkedIn, Naukri, Indeed, Foundit and Glassdoor are never scraped.
+Every source is a public ATS endpoint. LinkedIn, Naukri, Indeed, Foundit and Glassdoor are never
+scraped. Board slugs live in `app/src/main/resources/companies.yml` (author extends it).
+
+| Source | Endpoint | Response |
+|---|---|---|
+| Greenhouse | `GET https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true` | `{"jobs":[...],"meta":{...}}` |
+| Lever | `GET https://api.lever.co/v0/postings/{slug}?mode=json` | bare JSON array (`[]` is a valid empty result) |
+
+Verified on 2026-12-10 against the official API docs and live endpoints:
+
+- Greenhouse job fields used: `id` (int), `title`, `location.name`, `absolute_url`, `company_name`,
+  `first_published` (ISO instant, preferred) or `updated_at` (ISO instant), `content` (HTML).
+  `content` is HTML-escaped twice in live responses (for example `&amp;lt;p&amp;gt;`), so
+  `HtmlToText` unescapes entities twice before stripping tags. Confirmed slugs: `airbnb`.
+- Lever posting fields used: `id` (uuid string), `text` (title), `categories.location`,
+  `categories.commitment`, `workplaceType`, `hostedUrl`, `applyUrl`, `createdAt` (epoch millis),
+  `descriptionPlain` (or `description` as HTML). There is no company field on a posting.
+  Confirmed slug: `spotify` (empty array at the time of checking).
+- Dates differ by source: Greenhouse is ISO text, Lever `createdAt` is epoch milliseconds.
+  A missing/unparseable date keeps the job with a "date unknown" badge and ranks it below dated jobs.

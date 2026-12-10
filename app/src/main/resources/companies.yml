@@ -1,0 +1,9 @@
+# Company board slugs, verified against live endpoints on 2026-12-10.
+# TODO: extend this list with the companies you want to search. Entries marked
+# placeholder are unverified and should be checked against the ATS before use.
+greenhouse:
+  - airbnb
+  # - example-company # placeholder — verify the board slug before use
+lever:
+  - spotify
+  # - example-company # placeholder — verify the site slug before use
