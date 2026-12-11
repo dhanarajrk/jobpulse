@@ -1,7 +1,13 @@
 server:
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 50
   port: 8081
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: resume-service
   threads:
@@ -37,12 +43,20 @@ spring:
     url: ${RESUME_DB_URL:jdbc:postgresql://localhost:5432/resume_db}
     username: ${RESUME_DB_USER:resume_user}
     password: ${RESUME_DB_PASSWORD:resume_user}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
 
 jobpulse:
+  required-secrets: INTERNAL_API_KEY,RESUME_DB_PASSWORD,RABBITMQ_PASSWORD_RESUME
+  resume:
+    parse-pool-size: ${RESUME_PARSE_POOL_SIZE:2}
+    parse-queue-size: ${RESUME_PARSE_QUEUE_SIZE:8}
+    parse-timeout: ${RESUME_PARSE_TIMEOUT:30s}
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -82,14 +96,23 @@ ai:
       supports-tools: false
 
 management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
 
 logging:
   structured:

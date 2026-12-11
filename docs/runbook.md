@@ -44,3 +44,48 @@ resume when RabbitMQ returns. Look for unpublished `outbox_event` rows to see th
 changing users, permissions, exchanges or queues, remove the volume
 (`docker compose down` + delete `rabbitmq-data`, or start a fresh volume) and boot again;
 then verify with `rabbitmqctl list_users` (expect no `guest`) and `list_queues`.
+
+## Backups and restore (B4)
+
+Nightly: `deploy/scripts/backup.sh` dumps `auth_db`, `resume_db` and `notify_db`
+(gzip + AES-256-CBC encrypted with the key file in `BACKUP_ENCRYPTION_KEY_FILE`),
+exports RabbitMQ definitions, optionally uploads with rclone (`BACKUP_REMOTE`),
+and keeps the newest 11 dumps per database (7 daily + 4 weekly).
+
+Restore one or more dumps (requires the key file):
+
+    CONFIRM_RESTORE=yes BACKUP_ENCRYPTION_KEY_FILE=/path/to/backup-key.txt \
+      bash deploy/scripts/restore.sh deploy/backups/auth_db-YYYYMMDD-HHMMSS.sql.gz.enc
+
+**Restore test record — 11 Dec 2026, PASS.** Local dev stack (prod compose +
+dev override): created marker table `b4_restore_marker` with row `B4-OK` in
+`auth_db`, ran `backup.sh`, dropped the table, ran `restore.sh` on the
+`auth_db` dump; the row was back. Also verified: security headers + HTTP→HTTPS
+308 redirect via `check-headers.sh`, and least-privilege DB access (connecting
+as `auth_user` to `resume_db` is rejected with "permission denied for database").
+
+## Rotating secrets
+
+1. Update `.env` (mode 600) on the VM.
+2. Postgres passwords: `postgres-init` only runs on a fresh volume, so also run
+   `ALTER USER <user> WITH PASSWORD '<new>'` via
+   `docker compose exec postgres psql -U postgres`.
+3. RabbitMQ passwords: update the hashes in `deploy/rabbitmq/definitions.json`
+   (`rabbitmqctl hash_password`) and recreate the `rabbitmq-data` volume — or
+   use `rabbitmqctl change_password` on the live broker (lost on volume reset).
+4. JWT keys: generate a new pair into `deploy/jwt-keys/`, restart auth-service.
+   Existing sessions are invalidated (users log in again); that is expected.
+5. `INTERNAL_API_KEY`, `UNSUBSCRIBE_SIGNING_KEY`, `REDIS_PASSWORD`: change in
+   `.env` and restart the affected services (`docker compose up -d`).
+
+## TLS certificate problems
+
+Caddy renews automatically. If HTTPS fails: check DNS `A` record points at the
+VM, ports 80/443 are open in the OCI security list **and** ufw, then read
+`docker compose logs caddy`.
+
+## Stack will not start in production
+
+Services fail fast at startup when a required secret is blank or still a dev
+default — the error names the missing variable(s) (never values). Check `.env`
+is in `deploy/` (Compose reads it next to the compose file) and `chmod 600`.

@@ -1,0 +1,40 @@
+{$DOMAIN} {
+	encode gzip
+
+	# Security headers (spec 22.1). The CSP assumes the Vite build: external
+	# module scripts and stylesheets only, no inline scripts.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
+
+	# API traffic to the gateway. flush_interval -1 disables response
+	# buffering so SSE streams reach the browser immediately.
+	handle /api/* {
+		reverse_proxy api-gateway:8080 {
+			flush_interval -1
+		}
+	}
+
+	# Local login shortcut (auth-service dev profile only; 404 in prod).
+	handle /dev/* {
+		reverse_proxy api-gateway:8080 {
+			flush_interval -1
+		}
+	}
+
+	# Static frontend with SPA fallback to index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+	}
+}

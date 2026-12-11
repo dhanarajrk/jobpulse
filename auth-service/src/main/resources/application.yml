@@ -1,7 +1,13 @@
 server:
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 50
   port: 8085
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: auth-service
   threads:
@@ -32,12 +38,16 @@ spring:
     url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5432/auth_db}
     username: ${AUTH_DB_USER:auth_user}
     password: ${AUTH_DB_PASSWORD:auth_user}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false
 
 jobpulse:
+  required-secrets: INTERNAL_API_KEY,GOOGLE_CLIENT_SECRET,JWT_PRIVATE_KEY_PATH,JWT_PUBLIC_KEY_PATH,AUTH_DB_PASSWORD,RABBITMQ_PASSWORD_AUTH
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -57,14 +67,23 @@ jobpulse:
   job-aggregator-base-url: ${JOB_AGGREGATOR_SERVICE_URL:http://job-aggregator-service:8082}
 
 management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
 
 logging:
   structured:

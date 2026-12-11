@@ -68,4 +68,22 @@ class ResumeServiceTest {
         assertThat(saved.getValue().getOwnerId()).isEqualTo(ownerId);
         assertThat(saved.getValue().getProfileJson()).contains("\"skills\"").contains("priya@example.com");
     }
+
+    @Test
+    void timesOutASlowParseInsteadOfWaitingForever() {
+        ProfileParser slowParser = mock(ProfileParser.class);
+        when(slowParser.parse(any(), any())).thenAnswer(invocation -> {
+            Thread.sleep(5_000);
+            return null;
+        });
+        when(extractor.extractRaw(any())).thenReturn(RAW);
+        ResumeService slow = new ResumeService(extractor, new ContactExtractor(new Locations(objectMapper)),
+                slowParser, repository, () -> ownerId, objectMapper,
+                java.util.concurrent.Executors.newFixedThreadPool(1), Duration.ofMillis(150));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> slow.parse(new byte[] {1}))
+                .isInstanceOfSatisfying(ResumeRejectedException.class,
+                        error -> assertThat(error.status())
+                                .isEqualTo(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE));
+    }
 }

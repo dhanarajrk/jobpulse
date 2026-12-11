@@ -1,7 +1,13 @@
 server:
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 50
   port: 8082
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: job-aggregator-service
   threads:
@@ -35,6 +41,7 @@ spring:
       password: ${REDIS_PASSWORD:redis}
 
 jobpulse:
+  required-secrets: INTERNAL_API_KEY,REDIS_PASSWORD,RABBITMQ_PASSWORD_AGGREGATOR
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -48,14 +55,23 @@ jobpulse:
   matching-base-url: ${MATCHING_SERVICE_URL:http://matching-service:8083}
 
 management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,redis
 
 logging:
   structured:

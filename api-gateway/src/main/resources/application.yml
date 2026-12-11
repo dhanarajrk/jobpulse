@@ -1,7 +1,10 @@
 server:
+  shutdown: graceful
   port: 8080
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: api-gateway
   data:
@@ -37,6 +40,7 @@ spring:
             allowCredentials: true
 
 jobpulse:
+  required-secrets: REDIS_PASSWORD
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -44,14 +48,23 @@ jobpulse:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:}
 
 management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,redis
 
 logging:
   structured:

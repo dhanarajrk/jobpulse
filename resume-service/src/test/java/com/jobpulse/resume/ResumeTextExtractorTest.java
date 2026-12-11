@@ -63,6 +63,50 @@ class ResumeTextExtractorTest {
     }
 
     @Test
+    void rejectsPdfOverTenPages() throws IOException {
+        byte[] pdf = multiPagePdf(11);
+
+        assertThatThrownBy(() -> extractor.extractRaw(pdf))
+                .isInstanceOfSatisfying(ResumeRejectedException.class,
+                        error -> assertThat(error.status()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE));
+    }
+
+    @Test
+    void rejectsDocxWithTooManyEntries() throws IOException {
+        byte[] docx = docxWithEntries(1_001);
+
+        assertThatThrownBy(() -> extractor.extractRaw(docx))
+                .isInstanceOfSatisfying(ResumeRejectedException.class,
+                        error -> assertThat(error.status()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE));
+    }
+
+    private static byte[] multiPagePdf(int pages) throws IOException {
+        try (org.apache.pdfbox.pdmodel.PDDocument document = new org.apache.pdfbox.pdmodel.PDDocument()) {
+            for (int i = 0; i < pages; i++) {
+                document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            document.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static byte[] docxWithEntries(int extraEntries) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+            zip.write("<w:document/>".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+            for (int i = 0; i < extraEntries; i++) {
+                zip.putNextEntry(new java.util.zip.ZipEntry("docProps/part" + i + ".xml"));
+                zip.write(1);
+                zip.closeEntry();
+            }
+        }
+        return out.toByteArray();
+    }
+
+    @Test
     void leavesNoFileOnDisk() throws IOException {
         Set<String> before = tempFileNames();
 

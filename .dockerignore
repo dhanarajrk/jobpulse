@@ -5,3 +5,9 @@ web/dist/
 deploy/
 docs/
 *.md
+.env
+**/.env
+jwt-keys/
+**/*.pem
+**/*.key
+deploy/backups/

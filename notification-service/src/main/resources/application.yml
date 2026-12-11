@@ -1,7 +1,13 @@
 server:
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 50
   port: 8084
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: notification-service
   threads:
@@ -32,6 +38,9 @@ spring:
     url: ${NOTIFY_DB_URL:jdbc:postgresql://localhost:5432/notify_db}
     username: ${NOTIFY_DB_USER:notify_user}
     password: ${NOTIFY_DB_PASSWORD:notify_user}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
   jpa:
     hibernate:
       ddl-auto: validate
@@ -43,6 +52,7 @@ spring:
     password: ${SMTP_PASSWORD:}
 
 jobpulse:
+  required-secrets: INTERNAL_API_KEY,NOTIFY_DB_PASSWORD,UNSUBSCRIBE_SIGNING_KEY,RABBITMQ_PASSWORD_NOTIFY
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -62,14 +72,23 @@ jobpulse:
     signing-key: ${UNSUBSCRIBE_SIGNING_KEY:}
 
 management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
 
 logging:
   structured:

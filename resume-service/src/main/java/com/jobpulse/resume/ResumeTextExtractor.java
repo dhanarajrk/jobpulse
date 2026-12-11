@@ -22,6 +22,11 @@ import org.springframework.stereotype.Component;
 public class ResumeTextExtractor {
 
     public static final long MAX_BYTES = 5L * 1024 * 1024;
+    // Upload hardening (spec 22.1): DOCX is a zip — bound entries and total uncompressed size
+    // before POI opens it, and cap PDF pages, so a crafted file cannot expand without limit.
+    static final int MAX_DOCX_ENTRIES = 1_000;
+    static final long MAX_DOCX_UNCOMPRESSED = 50L * 1024 * 1024;
+    static final int MAX_PDF_PAGES = 10;
     private static final byte[] PDF_MAGIC = {'%', 'P', 'D', 'F'};
 
     public String extractRaw(byte[] file) {
@@ -58,20 +63,41 @@ public class ResumeTextExtractor {
             return false;
         }
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(file))) {
+            byte[] buffer = new byte[8192];
+            int entries = 0;
+            long uncompressed = 0;
+            boolean found = false;
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
+                if (++entries > MAX_DOCX_ENTRIES) {
+                    throw tooLarge("The DOCX file has too many entries.");
+                }
                 if ("word/document.xml".equals(entry.getName())) {
-                    return true;
+                    found = true;
+                }
+                int read;
+                while ((read = zip.read(buffer)) != -1) {
+                    uncompressed += read;
+                    if (uncompressed > MAX_DOCX_UNCOMPRESSED) {
+                        throw tooLarge("The DOCX file expands to more than 50 MB.");
+                    }
                 }
             }
-            return false;
+            return found;
         } catch (IOException e) {
             return false;
         }
     }
 
+    private static ResumeRejectedException tooLarge(String message) {
+        return new ResumeRejectedException(HttpStatus.PAYLOAD_TOO_LARGE, message);
+    }
+
     private static String readPdf(byte[] file) {
         try (PDDocument document = Loader.loadPDF(file)) {
+            if (document.getNumberOfPages() > MAX_PDF_PAGES) {
+                throw tooLarge("The PDF has more than 10 pages.");
+            }
             return new PDFTextStripper().getText(document);
         } catch (IOException e) {
             throw new ResumeRejectedException(HttpStatus.BAD_REQUEST, "The PDF could not be read.");

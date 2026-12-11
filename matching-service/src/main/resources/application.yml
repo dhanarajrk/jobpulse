@@ -1,7 +1,13 @@
 server:
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 50
   port: 8083
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: matching-service
   threads:
@@ -9,6 +15,7 @@ spring:
       enabled: true
 
 jobpulse:
+  required-secrets: INTERNAL_API_KEY
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -18,14 +25,23 @@ jobpulse:
   internal-key: ${INTERNAL_API_KEY:}
 
 management:
+  metrics:
+    export:
+      prometheus:
+        enabled: true
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState
 
 logging:
   structured:

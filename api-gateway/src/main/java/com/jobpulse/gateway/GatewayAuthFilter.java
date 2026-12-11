@@ -54,7 +54,8 @@ public class GatewayAuthFilter implements GlobalFilter, Ordered {
         if (path.startsWith("/internal/") || path.equals("/internal")) {
             return reject(cleaned, HttpStatus.NOT_FOUND, "Not Found", "Internal endpoints are not exposed.");
         }
-        if (PUBLIC_PATHS.contains(path)) {
+        if (PUBLIC_PATHS.contains(path) || path.startsWith("/actuator/health")
+                || path.equals("/actuator/prometheus")) {
             return chain.filter(cleaned);
         }
         String token = token(cleaned);

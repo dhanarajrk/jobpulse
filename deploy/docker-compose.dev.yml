@@ -1,0 +1,68 @@
+# Development overrides: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Adds mailhog, published dev ports and the dev profile (enables /dev/login in auth).
+# The base file still requires the secret variables to be set (any values) in .env.
+# NEVER use this file in production.
+
+services:
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - app
+    restart: unless-stopped
+
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    ports:
+      - "15672:15672"
+
+  # Dev publishes Caddy on alt ports so it can sit next to other local stacks.
+  caddy:
+    ports:
+      - "18080:80"
+      - "18443:443"
+
+  api-gateway:
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  auth-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  resume-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  job-aggregator-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  matching-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+  notification-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+
+networks:
+  edge:
+  app:
+  data:
+    internal: true
