@@ -1,0 +1,69 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: resume-service
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 6MB
+  datasource:
+    url: ${RESUME_DB_URL:jdbc:postgresql://localhost:5432/resume_db}
+    username: ${RESUME_DB_USER:resume_user}
+    password: ${RESUME_DB_PASSWORD:resume_user}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+jobpulse:
+  auth:
+    issuer: ${JWT_ISSUER:jobpulse}
+    audience: ${JWT_AUDIENCE:job-finder}
+    jwks-uri: ${JWT_JWKS_URI:http://auth-service:8085/.well-known/jwks.json}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:}
+    app-base-url: ${APP_BASE_URL:http://localhost:5173}
+  internal-key: ${INTERNAL_API_KEY:}
+
+ai:
+  enabled: ${AI_ENABLED:false}
+  providers: ${AI_PROVIDERS:groq,cloudflare,openrouter,gemini}
+  chain-budget: 15s
+  provider-timeout: 10s
+  cooldown: 5m
+  endpoints:
+    groq:
+      base-url: https://api.groq.com/openai/v1
+      api-key: ${GROQ_API_KEY:}
+      model: ${GROQ_MODEL:}
+      supports-tools: false
+    cloudflare:
+      base-url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:}/ai/v1
+      api-key: ${CLOUDFLARE_API_TOKEN:}
+      model: ${CLOUDFLARE_MODEL:}
+      supports-tools: false
+    openrouter:
+      base-url: https://openrouter.ai/api/v1
+      api-key: ${OPENROUTER_API_KEY:}
+      model: ${OPENROUTER_MODEL:}
+      supports-tools: false
+    gemini:
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:}
+      supports-tools: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

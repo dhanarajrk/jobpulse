@@ -1,0 +1,35 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: job-aggregator-service
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis}
+
+jobpulse:
+  auth:
+    issuer: ${JWT_ISSUER:jobpulse}
+    audience: ${JWT_AUDIENCE:job-finder}
+    jwks-uri: ${JWT_JWKS_URI:http://auth-service:8085/.well-known/jwks.json}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:}
+    app-base-url: ${APP_BASE_URL:http://localhost:5173}
+  internal-key: ${INTERNAL_API_KEY:}
+  resume-base-url: ${RESUME_SERVICE_URL:http://resume-service:8081}
+  matching-base-url: ${MATCHING_SERVICE_URL:http://matching-service:8083}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

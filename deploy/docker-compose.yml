@@ -2,15 +2,22 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: jobpulse
-      POSTGRES_USER: ${RESUME_DB_USER:-jobpulse}
-      POSTGRES_PASSWORD: ${RESUME_DB_PASSWORD:-jobpulse}
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-postgres}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_user}
+      RESUME_DB_USER: ${RESUME_DB_USER:-resume_user}
+      RESUME_DB_PASSWORD: ${RESUME_DB_PASSWORD:-resume_user}
+      NOTIFY_DB_USER: ${NOTIFY_DB_USER:-notify_user}
+      NOTIFY_DB_PASSWORD: ${NOTIFY_DB_PASSWORD:-notify_user}
     ports:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d jobpulse"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,6 +41,161 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: auth-service/Dockerfile
+    environment:
+      AUTH_DB_URL: ${AUTH_DB_URL:-jdbc:postgresql://postgres:5432/auth_db}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_user}
+      JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-job-finder}
+      JWT_PRIVATE_KEY_PATH: ${JWT_PRIVATE_KEY_PATH:-}
+      JWT_PUBLIC_KEY_PATH: ${JWT_PUBLIC_KEY_PATH:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-missing-google-client-id}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-missing-google-client-secret}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key-change-me}
+      RESUME_SERVICE_URL: http://resume-service:8081
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      JOB_AGGREGATOR_SERVICE_URL: http://job-aggregator-service:8082
+      # Dev only: enables /dev/login for local smoke tests. Never set in production.
+      SPRING_PROFILES_ACTIVE: dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8085"
+
+  resume-service:
+    build:
+      context: ..
+      dockerfile: resume-service/Dockerfile
+    environment:
+      RESUME_DB_URL: ${RESUME_DB_URL:-jdbc:postgresql://postgres:5432/resume_db}
+      RESUME_DB_USER: ${RESUME_DB_USER:-resume_user}
+      RESUME_DB_PASSWORD: ${RESUME_DB_PASSWORD:-resume_user}
+      JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-job-finder}
+      JWT_JWKS_URI: http://auth-service:8085/.well-known/jwks.json
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key-change-me}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDERS: ${AI_PROVIDERS:-groq,cloudflare,openrouter,gemini}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_MODEL: ${CLOUDFLARE_MODEL:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8081"
+
+  job-aggregator-service:
+    build:
+      context: ..
+      dockerfile: job-aggregator-service/Dockerfile
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis}
+      JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-job-finder}
+      JWT_JWKS_URI: http://auth-service:8085/.well-known/jwks.json
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key-change-me}
+      RESUME_SERVICE_URL: http://resume-service:8081
+      MATCHING_SERVICE_URL: http://matching-service:8083
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+      resume-service:
+        condition: service_started
+      matching-service:
+        condition: service_started
+    expose:
+      - "8082"
+
+  matching-service:
+    build:
+      context: ..
+      dockerfile: matching-service/Dockerfile
+    environment:
+      JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-job-finder}
+      JWT_JWKS_URI: http://auth-service:8085/.well-known/jwks.json
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key-change-me}
+    expose:
+      - "8083"
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: notification-service/Dockerfile
+    environment:
+      NOTIFY_DB_URL: ${NOTIFY_DB_URL:-jdbc:postgresql://postgres:5432/notify_db}
+      NOTIFY_DB_USER: ${NOTIFY_DB_USER:-notify_user}
+      NOTIFY_DB_PASSWORD: ${NOTIFY_DB_PASSWORD:-notify_user}
+      JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-job-finder}
+      JWT_JWKS_URI: http://auth-service:8085/.well-known/jwks.json
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-dev-internal-key-change-me}
+      RESUME_SERVICE_URL: http://resume-service:8081
+      AUTH_SERVICE_URL: http://auth-service:8085
+      JOB_AGGREGATOR_SERVICE_URL: http://job-aggregator-service:8082
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      MAIL_FROM: ${MAIL_FROM:-jobpulse@localhost}
+      DIGEST_CRON: ${DIGEST_CRON:-0 30 7 * * *}
+      DIGEST_MIN_SCORE: ${DIGEST_MIN_SCORE:-50}
+      UNSUBSCRIBE_SIGNING_KEY: ${UNSUBSCRIBE_SIGNING_KEY:-dev-unsubscribe-key-change-me}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      job-aggregator-service:
+        condition: service_started
+    expose:
+      - "8084"
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-job-finder}
+      JWT_JWKS_URI: http://auth-service:8085/.well-known/jwks.json
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      AUTH_SERVICE_URL: http://auth-service:8085
+      RESUME_SERVICE_URL: http://resume-service:8081
+      JOB_AGGREGATOR_SERVICE_URL: http://job-aggregator-service:8082
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+    ports:
+      - "8080:8080"
+    depends_on:
+      auth-service:
+        condition: service_started
+      resume-service:
+        condition: service_started
+      job-aggregator-service:
+        condition: service_started
+      matching-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
 
 volumes:
   postgres-data:

@@ -10,6 +10,7 @@ Project: resume-based fresh job finder. Google login, upload a resume, parse it 
 - Add tests with each feature. Run `mvn -q -B test` (backend) or `npm test` (web) before saying done.
 - When a command fails, read only the failing part of the output.
 - Ignore `target/`, `node_modules/`, `dist/` when searching.
+- Docker disk space is tight: build serially (`COMPOSE_PARALLEL_LIMIT=1`), never run parallel full builds; after builds run `docker builder prune -a -f` and `docker image prune -f`, and check `docker system df` when space is low.
 
 ## Hard rules
 1. No scraping of LinkedIn, Naukri, Indeed, Foundit or Glassdoor. Only official APIs, public ATS endpoints, and generated deep links.
