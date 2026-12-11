@@ -4,6 +4,8 @@ COPY . .
 RUN mvn -q -B -pl matching-service -am package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
+# Pull latest Alpine security updates at build time so Trivy OS scans stay clean
+RUN apk upgrade --no-cache
 WORKDIR /app
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 COPY --from=build /src/matching-service/target/*.jar app.jar

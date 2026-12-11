@@ -141,7 +141,7 @@ jobs:
           cache-from: type=gha,scope=trivy-${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=trivy-${{ matrix.service }}
       - name: Scan for fixed HIGH/CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: jobpulse-${{ matrix.service }}:ci
           format: table

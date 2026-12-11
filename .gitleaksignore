@@ -1,0 +1,14 @@
+# Known false positives (verified 2026-12-11, B6 CI fix). Fingerprint format:
+# <commit>:<file>:<rule>:<start-line>. New leaks still fail the scan.
+# RabbitMQ password_hash values are SHA256 hashes of the dev-default passwords
+# already published in each service's application.yml (admin-dev-password,
+# auth-dev-password, ...). Production regenerates these hashes from real
+# secrets before first boot (see docs/deploy.md) - no real secret is committed.
+9f272d3d03ca0434f7dde53126be14c98f198ba0:deploy/rabbitmq/definitions.json:generic-api-key:8
+9f272d3d03ca0434f7dde53126be14c98f198ba0:deploy/rabbitmq/definitions.json:generic-api-key:9
+9f272d3d03ca0434f7dde53126be14c98f198ba0:deploy/rabbitmq/definitions.json:generic-api-key:10
+9f272d3d03ca0434f7dde53126be14c98f198ba0:deploy/rabbitmq/definitions.json:generic-api-key:11
+9f272d3d03ca0434f7dde53126be14c98f198ba0:deploy/rabbitmq/definitions.json:generic-api-key:12
+# Deliberate fake marker string in a test asserting resume text is never logged
+# (ResumeControllerTest, formerly app/src/test/... in the Stage A layout).
+690b86b1d2b6a2b454e6ca4fd036133b80574ead:app/src/test/java/com/jobpulse/resume/ResumeControllerTest.java:generic-api-key:72

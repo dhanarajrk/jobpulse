@@ -1,0 +1,21 @@
+# Trivy ignores with justification (spec 22.1: fail on FIXED high/critical).
+# Only CVEs with no OSS fix available within the fixed stack (Boot 3.x /
+# Spring Framework 6.2) belong here. Everything else must be fixed by a
+# version bump (see root pom.xml dependencyManagement pins).
+#
+# CVE-2026-47890: Spring Framework 6.2 SSE view-fragment stream corruption.
+# The 6.2.x fix (6.2.20) is Enterprise Support only; OSS fix is Framework
+# 7.0.9 (Boot 4), outside the fixed Boot 3.x stack. Not exploitable here:
+# the app renders no views / SSE view fragments (gateway proxies SSE,
+# services return JSON). Revisit at Boot 4 migration.
+CVE-2026-47890
+# CVE-2026-47892: Spring Framework 6.2.x WebFlux header-predicate bypass in
+# functional endpoints. Same situation: no OSS fix in the 6.2 line (fix in
+# 7.0.9). This app does not use WebFlux functional endpoints; gateway auth is
+# a global filter, not header predicates. Revisit at Boot 4 migration.
+CVE-2026-47892
+# CVE-2026-47884: Spring Framework 6.2.x RCE via improper path limitation in
+# XsltView (spring-webmvc, servlet-stack services). Fixed only in 7.0.9; no
+# OSS fix in the 6.2 line. Not exploitable here: no XsltView / view rendering
+# at all (JSON APIs only). Revisit at Boot 4 migration.
+CVE-2026-47884
