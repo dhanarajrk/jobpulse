@@ -1,6 +1,8 @@
 package com.jobpulse.notify;
 
 import com.jobpulse.common.InternalAuth;
+import com.jobpulse.common.OwnerResolver;
+import com.jobpulse.common.ResilientCall;
 import com.jobpulse.common.dto.ProfileDto;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,24 +13,33 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/** Fetches the caller's saved profile from resume-service, forwarding their Bearer token (spec 20.4). */
+/** Fetches the caller's saved profile from resume-service GET /internal/profiles/{id} (spec B2). */
 @Component
 public class ProfileClient {
 
     private final RestClient client;
+    private final String internalKey;
+    private final OwnerResolver ownerResolver;
+    private final ResilientCall resilient = new ResilientCall();
 
     public ProfileClient(RestClient.Builder builder,
-            @Value("${jobpulse.resume-base-url:http://resume-service:8081}") String baseUrl) {
+            @Value("${jobpulse.resume-base-url:http://resume-service:8081}") String baseUrl,
+            @Value("${jobpulse.internal-key:${INTERNAL_API_KEY:}}") String internalKey,
+            OwnerResolver ownerResolver) {
         this.client = InternalAuth.restClient(builder, baseUrl);
+        this.internalKey = internalKey;
+        this.ownerResolver = ownerResolver;
     }
 
     public ProfileDto fetch(UUID profileId) {
+        UUID ownerId = ownerResolver.currentOwnerId();
         try {
-            return client.get()
+            return resilient.call("resume-service", () -> client.get()
                     .uri("/internal/profiles/{id}", profileId)
                     .header("Authorization", currentBearer())
+                    .headers(headers -> InternalAuth.applyKey(headers, internalKey, ownerId))
                     .retrieve()
-                    .body(ProfileDto.class);
+                    .body(ProfileDto.class));
         } catch (RestClientResponseException e) {
             if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
                 throw new ProfileNotFoundException(profileId);

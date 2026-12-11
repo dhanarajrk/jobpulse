@@ -1,6 +1,7 @@
 package com.jobpulse.notify;
 
 import com.jobpulse.common.InternalAuth;
+import com.jobpulse.common.ResilientCall;
 import com.jobpulse.common.dto.UserDto;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,7 @@ public class UserClient {
 
     private final RestClient client;
     private final String internalKey;
+    private final ResilientCall resilient = new ResilientCall();
 
     public UserClient(RestClient.Builder builder,
             @Value("${jobpulse.auth-base-url:http://auth-service:8085}") String baseUrl,
@@ -27,12 +29,12 @@ public class UserClient {
     /** @return the user's email, or null if auth-service no longer has the user */
     public String emailOf(UUID userId) {
         try {
-            UserDto dto = client.get()
+            UserDto dto = resilient.call("auth-service", () -> client.get()
                     .uri("/internal/users/{id}", userId)
                     .accept(MediaType.APPLICATION_JSON)
                     .headers(headers -> InternalAuth.applyKey(headers, internalKey, userId))
                     .retrieve()
-                    .body(UserDto.class);
+                    .body(UserDto.class));
             return dto == null ? null : dto.email();
         } catch (RestClientResponseException e) {
             if (e.getStatusCode() == HttpStatus.NOT_FOUND) {

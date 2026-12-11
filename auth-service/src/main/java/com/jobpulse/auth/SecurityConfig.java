@@ -85,7 +85,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, LOGIN_PATH, CALLBACK_PATH, "/dev/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
-                        .requestMatchers("/actuator/health", "/health", "/.well-known/jwks.json").permitAll()
+                        .requestMatchers("/actuator/health", "/health", "/.well-known/jwks.json", "/error").permitAll()
                         .requestMatchers("/internal/**").hasAuthority("ROLE_INTERNAL")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

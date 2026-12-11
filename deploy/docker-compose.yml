@@ -183,9 +183,14 @@ services:
       RESUME_SERVICE_URL: http://resume-service:8081
       JOB_AGGREGATOR_SERVICE_URL: http://job-aggregator-service:8082
       NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis}
     ports:
       - "8080:8080"
     depends_on:
+      redis:
+        condition: service_healthy
       auth-service:
         condition: service_started
       resume-service:

@@ -22,6 +22,9 @@ import reactor.core.publisher.Mono;
  */
 public class GatewayAuthFilter implements GlobalFilter, Ordered {
 
+    /** Exchange attribute carrying the validated token subject (user UUID) for later filters. */
+    public static final String USER_ID_ATTR = "jobpulse.userId";
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Set<String> PUBLIC_PATHS = Set.of(
             "/api/auth/login/google", "/api/auth/callback/google", "/api/auth/refresh", "/api/auth/logout",
@@ -59,7 +62,7 @@ public class GatewayAuthFilter implements GlobalFilter, Ordered {
             return reject(cleaned, HttpStatus.UNAUTHORIZED, "Unauthorized", "Missing access token.");
         }
         return decoder.decode(token)
-                .flatMap(jwt -> chain.filter(relay(cleaned, token)))
+                .flatMap(jwt -> chain.filter(relay(cleaned, token, jwt.getSubject())))
                 .onErrorResume(error -> reject(cleaned, HttpStatus.UNAUTHORIZED, "Unauthorized", "Invalid access token."));
     }
 
@@ -75,11 +78,15 @@ public class GatewayAuthFilter implements GlobalFilter, Ordered {
         return null;
     }
 
-    private static ServerWebExchange relay(ServerWebExchange exchange, String token) {
+    private static ServerWebExchange relay(ServerWebExchange exchange, String token, String userId) {
         ServerHttpRequest request = exchange.getRequest().mutate()
                 .headers(headers -> headers.set("Authorization", "Bearer " + token))
                 .build();
-        return exchange.mutate().request(request).build();
+        ServerWebExchange relayed = exchange.mutate().request(request).build();
+        if (userId != null && !userId.isBlank()) {
+            relayed.getAttributes().put(USER_ID_ATTR, userId);
+        }
+        return relayed;
     }
 
     private static Mono<Void> reject(ServerWebExchange exchange, HttpStatus status, String title, String detail) {

@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -94,7 +95,8 @@ public class SearchService {
         run.state = initial;
         runs.put(initial.searchId(), run);
         store.save(initial);
-        EXECUTOR.execute(() -> runSearch(run, ownerId, searchRequest, scoringProfile));
+        String requestId = MDC.get("requestId");
+        EXECUTOR.execute(() -> runSearch(run, ownerId, searchRequest, scoringProfile, requestId));
         return initial;
     }
 
@@ -150,7 +152,12 @@ public class SearchService {
         }
     }
 
-    private void runSearch(Run run, UUID ownerId, SearchRequest request, ProfileDto scoringProfile) {
+    private void runSearch(Run run, UUID ownerId, SearchRequest request, ProfileDto scoringProfile, String requestId) {
+        if (requestId != null) {
+            MDC.put("requestId", requestId);
+        }
+        MDC.put("userId", ownerId.toString());
+        try {
         Instant started = Instant.now();
         jobSearchService.searchStreaming(request, new SourceListener() {
             @Override
@@ -187,6 +194,10 @@ public class SearchService {
                 emitter.complete();
             }
             run.emitters.clear();
+        }
+        } finally {
+            MDC.remove("requestId");
+            MDC.remove("userId");
         }
     }
 

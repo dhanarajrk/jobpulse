@@ -15,10 +15,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Authenticates /internal/** calls between services (spec 05/20.4): a shared X-Internal-Key
- * proves the caller is another service, and X-On-Behalf-Of names the user the call acts for,
- * which becomes the principal so OwnerResolver keeps working. Requests without internal
- * headers pass through untouched (a forwarded Bearer token may still authenticate them).
+ * Authenticates /internal/** calls between services (spec 05/20.4): every /internal/** request
+ * must carry the shared X-Internal-Key; a missing or wrong key is rejected even with a valid
+ * Bearer token. X-On-Behalf-Of names the user the call acts for and becomes the principal so
+ * OwnerResolver keeps working (system/digest calls carry no Bearer token of their own).
  */
 public class InternalCallFilter extends OncePerRequestFilter {
 
@@ -37,10 +37,6 @@ public class InternalCallFilter extends OncePerRequestFilter {
         }
         String presentedKey = request.getHeader(InternalAuth.KEY_HEADER);
         String onBehalf = request.getHeader(InternalAuth.ON_BEHALF_HEADER);
-        if (presentedKey == null && onBehalf == null) {
-            filterChain.doFilter(request, response);
-            return;
-        }
         boolean keyOk = !internalKey.isBlank() && presentedKey != null
                 && MessageDigest.isEqual(internalKey.getBytes(StandardCharsets.UTF_8),
                         presentedKey.getBytes(StandardCharsets.UTF_8));

@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.jobpulse.common.InternalAuth;
 import org.springframework.web.client.RestClient;
 
 /** Reads jobs from public Lever postings (spec 9.3). */
@@ -26,7 +27,7 @@ public class LeverSource implements JobSource {
     public LeverSource(Resilience resilience, Companies companies, String baseUrl) {
         this.resilience = resilience;
         this.companies = companies;
-        this.client = RestClient.builder().baseUrl(baseUrl).build();
+        this.client = InternalAuth.restClient(RestClient.builder(), baseUrl);
     }
 
     @Override

@@ -17,7 +17,7 @@ public class ScoringController {
         this.scorer = scorer;
     }
 
-    @PostMapping("/internal/scoring/rank")
+    @PostMapping({"/internal/score", "/internal/scoring/rank"})
     public List<ScoredJobDto> rank(@RequestBody RankRequest request) {
         return scorer.rank(request.profile(), request.jobs(), request.now()).stream()
                 .map(ScoredJobView::from)

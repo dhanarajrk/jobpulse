@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis}
   cloud:
     gateway:
       routes:
@@ -47,3 +52,8 @@ management:
     health:
       probes:
         enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

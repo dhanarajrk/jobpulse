@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import com.jobpulse.common.InternalAuth;
 import org.springframework.web.client.RestClient;
 
 /** Reads jobs from public Greenhouse boards (spec 9.3). */
@@ -26,7 +27,7 @@ public class GreenhouseSource implements JobSource {
     public GreenhouseSource(Resilience resilience, Companies companies, String baseUrl) {
         this.resilience = resilience;
         this.companies = companies;
-        this.client = RestClient.builder().baseUrl(baseUrl).build();
+        this.client = InternalAuth.restClient(RestClient.builder(), baseUrl);
     }
 
     @Override

@@ -34,7 +34,7 @@ ai:
   enabled: ${AI_ENABLED:false}
   providers: ${AI_PROVIDERS:groq,cloudflare,openrouter,gemini}
   chain-budget: 15s
-  provider-timeout: 10s
+  provider-timeout: 8s
   cooldown: 5m
   endpoints:
     groq:
@@ -67,3 +67,8 @@ management:
     health:
       probes:
         enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

@@ -67,8 +67,8 @@ class SearchServiceTest {
 
         List<SearchService.BufferedEvent> events = service.events(created.searchId());
         assertThat(events).hasSizeGreaterThanOrEqualTo(3);
+        // Sources run concurrently, so only the first event (a start) and the last (done) are ordered.
         assertThat(events.get(0).name()).isEqualTo("source_started");
-        assertThat(events.get(1).name()).isEqualTo("source_started");
         assertThat(events.get(events.size() - 1).name()).isEqualTo("done");
         assertThat(events.stream().map(SearchService.BufferedEvent::name))
                 .contains("source_error", "jobs");

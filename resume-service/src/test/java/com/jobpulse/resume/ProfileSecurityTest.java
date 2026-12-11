@@ -25,13 +25,14 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** B1 slice: resume-service validates JWT itself and keeps the owner check (404 for others). */
-@WebMvcTest(ProfileController.class)
+@WebMvcTest({ProfileController.class, InternalProfileController.class})
 @Import({SecurityConfig.class, JwtOwnerResolver.class, ProfileService.class, SkillCatalog.class, Locations.class})
 class ProfileSecurityTest {
 
     @DynamicPropertySource
     static void props(DynamicPropertyRegistry registry) {
         TestTokens.register(registry);
+        registry.add("jobpulse.internal-key", () -> "test-key");
     }
 
     @Autowired
@@ -86,6 +87,43 @@ class ProfileSecurityTest {
                         .header("X-Requested-By", "job-finder")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(profileJson()))
+                .andExpect(status().isNotFound());
+    }
+
+    /** B2 contract: /internal/profiles/{id} requires X-Internal-Key, then the owner check (404 for others). */
+    @Test
+    void internalProfileWithoutKeyIs401() throws Exception {
+        stubProfileOf(owner);
+        mvc.perform(get("/internal/profiles/{id}", profileId))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void internalProfileWithWrongKeyIs401() throws Exception {
+        stubProfileOf(owner);
+        mvc.perform(get("/internal/profiles/{id}", profileId)
+                        .header("X-Internal-Key", "wrong")
+                        .header("X-On-Behalf-Of", owner.toString()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void internalProfileWithKeyAndOnBehalfOfOwnerIs200SlimDto() throws Exception {
+        stubProfileOf(owner);
+        mvc.perform(get("/internal/profiles/{id}", profileId)
+                        .header("X-Internal-Key", "test-key")
+                        .header("X-On-Behalf-Of", owner.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Test User"))
+                .andExpect(jsonPath("$.contact").doesNotExist());
+    }
+
+    @Test
+    void internalProfileWithKeyButOtherUserIs404() throws Exception {
+        stubProfileOf(owner);
+        mvc.perform(get("/internal/profiles/{id}", profileId)
+                        .header("X-Internal-Key", "test-key")
+                        .header("X-On-Behalf-Of", UUID.randomUUID().toString()))
                 .andExpect(status().isNotFound());
     }
 

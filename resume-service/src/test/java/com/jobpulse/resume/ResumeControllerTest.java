@@ -129,4 +129,33 @@ class ResumeControllerTest {
 
         assertThat(appender.list).noneMatch(event -> event.getFormattedMessage().contains(secret));
     }
+
+    /** B2 log scan: resume text, email, phone and bearer token from fixtures never reach the logs. */
+    @Test
+    void neverLogsEmailPhoneOrToken() throws Exception {
+        String email = "logscan-secret@example.com";
+        String phone = "+91-9876543210";
+        String token = "TOKEN_MARKER_12345";
+        String text = String.join("\n", "Scan User", "Java Developer", email + " | " + phone,
+                "Skills", "Java, Spring Boot", "Experience", "Software Engineer", "Acme Corp",
+                "Jan 2025 - Jun 2025", "- Built REST APIs");
+        Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        root.addAppender(appender);
+        try {
+            mockMvc.perform(multipart("/api/resumes")
+                            .file(new MockMultipartFile("file", "resume.pdf", MediaType.APPLICATION_PDF_VALUE,
+                                    ResumeFixtures.pdf(text)))
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk());
+        } finally {
+            root.detachAppender(appender);
+        }
+
+        assertThat(appender.list).noneMatch(event -> {
+            String logged = event.getFormattedMessage() + event.toString() + event.getMDCPropertyMap();
+            return logged.contains(email) || logged.contains(phone) || logged.contains(token);
+        });
+    }
 }

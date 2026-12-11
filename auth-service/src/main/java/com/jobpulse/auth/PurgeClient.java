@@ -1,6 +1,7 @@
 package com.jobpulse.auth;
 
 import com.jobpulse.common.InternalAuth;
+import com.jobpulse.common.ResilientCall;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -15,6 +16,7 @@ public class PurgeClient {
     private final String jobAggregatorBaseUrl;
     private final String internalKey;
     private final RestClient.Builder builder;
+    private final ResilientCall resilient = new ResilientCall();
 
     public PurgeClient(RestClient.Builder builder,
             @Value("${jobpulse.resume-base-url:http://resume-service:8081}") String resumeBaseUrl,
@@ -29,13 +31,16 @@ public class PurgeClient {
     }
 
     public void deleteAllForUser(UUID userId) {
-        delete(resumeBaseUrl, "/internal/profiles", userId);
-        delete(notificationBaseUrl, "/internal/saved-searches", userId);
-        delete(jobAggregatorBaseUrl, "/internal/searches", userId);
+        delete("resume-service", resumeBaseUrl, "/internal/profiles", userId);
+        delete("notification-service", notificationBaseUrl, "/internal/saved-searches", userId);
+        delete("job-aggregator-service", jobAggregatorBaseUrl, "/internal/searches", userId);
     }
 
-    private void delete(String baseUrl, String path, UUID userId) {
-        RestClient client = InternalAuth.restClient(builder, baseUrl);
-        InternalAuth.applyKey(client.delete().uri(path), internalKey, userId).retrieve().toBodilessEntity();
+    private void delete(String name, String baseUrl, String path, UUID userId) {
+        resilient.call(name, () -> {
+            RestClient client = InternalAuth.restClient(builder, baseUrl);
+            InternalAuth.applyKey(client.delete().uri(path), internalKey, userId).retrieve().toBodilessEntity();
+            return null;
+        });
     }
 }

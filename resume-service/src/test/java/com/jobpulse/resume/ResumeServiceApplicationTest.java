@@ -1,4 +1,4 @@
-package com.jobpulse;
+package com.jobpulse.resume;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

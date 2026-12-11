@@ -4,6 +4,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.core.IntervalFunction;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.timelimiter.TimeLimiter;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
@@ -166,14 +167,14 @@ public class AiProviderChain {
             this(
                     provider,
                     CircuitBreaker.of("ai-" + provider.name(), CircuitBreakerConfig.custom()
-                            .slidingWindowSize(5)
-                            .minimumNumberOfCalls(3)
+                            .slidingWindowSize(10)
+                            .minimumNumberOfCalls(10)
                             .failureRateThreshold(50)
                             .waitDurationInOpenState(Duration.ofSeconds(30))
                             .build()),
                     Retry.of("ai-" + provider.name(), RetryConfig.custom()
-                            .maxAttempts(2)
-                            .waitDuration(Duration.ofMillis(200))
+                            .maxAttempts(3)
+                            .intervalFunction(IntervalFunction.ofExponentialBackoff(Duration.ofMillis(200), 2.0))
                             .retryExceptions(ResourceAccessException.class)
                             .build()),
                     TimeLimiter.of("ai-" + provider.name(), TimeLimiterConfig.custom()

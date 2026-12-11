@@ -51,6 +51,7 @@ class GatewayAuthFilterTest {
         assertEquals("Bearer tok", captor.getValue().getRequest().getHeaders().getFirst("Authorization"));
         assertNull(captor.getValue().getRequest().getHeaders().getFirst("X-Internal-Key"));
         assertNull(captor.getValue().getRequest().getHeaders().getFirst("X-On-Behalf-Of"));
+        assertEquals("someone", captor.getValue().getAttribute(GatewayAuthFilter.USER_ID_ATTR));
     }
 
     @Test

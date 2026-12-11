@@ -2,7 +2,9 @@ package com.jobpulse.common;
 
 import java.time.Duration;
 import java.util.UUID;
+import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -15,12 +17,34 @@ public final class InternalAuth {
     private InternalAuth() {
     }
 
-    /** A RestClient with short timeouts: internal calls must never hang a request thread. */
+    /**
+     * A RestClient with an 8 s timeout (spec 15) that propagates the correlation id from MDC,
+     * generating one when the caller has none (background/digest threads).
+     */
     public static RestClient restClient(RestClient.Builder builder, String baseUrl) {
+        return builder.baseUrl(baseUrl)
+                .requestFactory(timeoutFactory())
+                .requestInterceptor(propagateRequestId())
+                .build();
+    }
+
+    /** Connect 2 s / read 8 s: no outbound call may hang a request thread (spec 15). */
+    public static SimpleClientHttpRequestFactory timeoutFactory() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
-        factory.setReadTimeout(Duration.ofSeconds(30));
-        return builder.baseUrl(baseUrl).requestFactory(factory).build();
+        factory.setReadTimeout(Duration.ofSeconds(8));
+        return factory;
+    }
+
+    private static ClientHttpRequestInterceptor propagateRequestId() {
+        return (request, body, execution) -> {
+            if (!request.getHeaders().containsKey(CorrelationFilter.REQUEST_ID_HEADER)) {
+                String requestId = MDC.get("requestId");
+                request.getHeaders().set(CorrelationFilter.REQUEST_ID_HEADER,
+                        requestId == null || requestId.isBlank() ? UUID.randomUUID().toString() : requestId);
+            }
+            return execution.execute(request, body);
+        };
     }
 
     public static RestClient.RequestHeadersSpec<?> applyKey(RestClient.RequestHeadersSpec<?> spec,

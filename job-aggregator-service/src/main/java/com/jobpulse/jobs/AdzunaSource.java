@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import com.jobpulse.common.InternalAuth;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
@@ -45,7 +46,7 @@ public class AdzunaSource implements JobSource {
         this.appKey = appKey;
         this.resilience = resilience;
         this.queries = queries;
-        this.client = RestClient.builder().baseUrl(baseUrl).build();
+        this.client = InternalAuth.restClient(RestClient.builder(), baseUrl);
     }
 
     @Override

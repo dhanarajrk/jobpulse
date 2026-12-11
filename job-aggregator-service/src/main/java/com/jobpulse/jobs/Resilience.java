@@ -8,6 +8,7 @@ import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
 import io.github.resilience4j.timelimiter.TimeLimiter;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
+import io.github.resilience4j.core.IntervalFunction;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
 import java.time.Duration;
 import java.util.concurrent.Callable;
@@ -24,12 +25,13 @@ public class Resilience {
     public Resilience() {
         CircuitBreakerConfig breakerConfig = CircuitBreakerConfig.custom()
                 .failureRateThreshold(50)
-                .slidingWindowSize(100)
+                .slidingWindowSize(10)
+                .minimumNumberOfCalls(10)
                 .waitDurationInOpenState(Duration.ofSeconds(10))
                 .build();
         RetryConfig retryConfig = RetryConfig.custom()
                 .maxAttempts(3)
-                .waitDuration(Duration.ofMillis(500))
+                .intervalFunction(IntervalFunction.ofExponentialBackoff(Duration.ofMillis(500), 2.0))
                 .build();
         TimeLimiterConfig timerConfig = TimeLimiterConfig.custom()
                 .timeoutDuration(Duration.ofSeconds(8))

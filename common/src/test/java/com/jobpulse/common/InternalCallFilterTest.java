@@ -58,6 +58,19 @@ class InternalCallFilterTest {
     }
 
     @Test
+    void missingKeyOnInternalIs401AndChainStops() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/internal/profiles/" + UUID.randomUUID());
+        FilterChain chain = mock(FilterChain.class);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(401, response.getStatus());
+        verify(chain, never()).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
     void nonInternalPathPassesThroughUnauthenticated() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/me");
         FilterChain chain = mock(FilterChain.class);

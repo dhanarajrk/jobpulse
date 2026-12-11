@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 
 @Configuration
@@ -37,5 +39,15 @@ public class GatewayConfig {
     @Bean
     GatewayAuthFilter gatewayAuthFilter(ReactiveJwtDecoder decoder) {
         return new GatewayAuthFilter(decoder);
+    }
+
+    @Bean
+    GatewayCorrelationFilter gatewayCorrelationFilter() {
+        return new GatewayCorrelationFilter();
+    }
+
+    @Bean
+    GatewayRateLimitFilter gatewayRateLimitFilter(ObjectProvider<ReactiveStringRedisTemplate> redis) {
+        return new GatewayRateLimitFilter(redis.getIfAvailable());
     }
 }

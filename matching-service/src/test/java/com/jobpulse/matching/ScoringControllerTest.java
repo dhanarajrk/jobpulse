@@ -45,5 +45,9 @@ class ScoringControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Java Developer"))
                 .andExpect(jsonPath("$[0].score").value(82.0));
+        // B2: job-aggregator calls POST /internal/score.
+        mvc.perform(post("/internal/score").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].score").value(82.0));
     }
 }

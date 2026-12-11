@@ -1,6 +1,7 @@
 package com.jobpulse.notify;
 
 import com.jobpulse.common.InternalAuth;
+import com.jobpulse.common.ResilientCall;
 import com.jobpulse.common.dto.InternalSearchRequest;
 import com.jobpulse.common.dto.ScoredJobDto;
 import java.util.List;
@@ -17,6 +18,7 @@ public class JobSearchClient {
 
     private final RestClient client;
     private final String internalKey;
+    private final ResilientCall resilient = new ResilientCall();
 
     public JobSearchClient(RestClient.Builder builder,
             @Value("${jobpulse.job-aggregator-base-url:http://job-aggregator-service:8082}") String baseUrl,
@@ -26,13 +28,13 @@ public class JobSearchClient {
     }
 
     public List<ScoredJobDto> run(UUID ownerId, InternalSearchRequest request) {
-        return client.post()
+        return resilient.call("job-aggregator-service", () -> client.post()
                 .uri("/internal/searches/run")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .headers(headers -> InternalAuth.applyKey(headers, internalKey, ownerId))
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<ScoredJobDto>>() {
-                });
+                }));
     }
 }
