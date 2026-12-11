@@ -126,6 +126,41 @@ To re-run an older release from GitHub instead: find its SHA in the GHCR
 package versions (or the Actions run that built it) and run the manual
 command above on the VM.
 
+## Interview demo without a VM (Cloudflare Tunnel)
+
+Status (Dec 2026): no Oracle Cloud VM is available, so the deployed-VM path in
+`deploy.yml` is **not in use yet** — its deploy job fails fast on the missing
+`VM_SSH_KEY` secret, which is expected. CI on `main` is fully green
+(run 48896724027 @ `9a2fb92`); consider disabling the Deploy workflow in the
+GitHub Actions UI until a VM exists so `main` stays green.
+
+Demo from the local machine instead (100% free: `cloudflared` quick tunnels
+need no account):
+
+1. Start the stack locally (README local run; dev compose publishes the
+   gateway on `http://localhost:8080`).
+2. Install `cloudflared` (`winget install --id Cloudflare.cloudflared`) and run
+   `cloudflared tunnel --url http://localhost:8080`. It prints an
+   `https://<random>.trycloudflare.com` URL — it **changes on every run**.
+3. Open that URL for the demo. For login reliability use the dev fake login
+   (`/dev/login`, dev profile). Real Google login through a quick tunnel
+   needs the tunnel origin registered as an authorized redirect URI in Google
+   Cloud Console **for that session** (`<origin>/api/auth/callback/google`),
+   because the random hostname changes.
+4. A stable URL needs a named tunnel on a domain you own in Cloudflare
+   (free Zero Trust plan; the domain itself is the only possible cost).
+
+Alternative if GitHub Student Pack verification is available: its
+DigitalOcean credit runs a real droplet 24/7 — then use the normal SSH path
+above (add `VM_HOST`/`VM_USER`/`VM_SSH_KEY`/`VM_DEPLOY_PATH` secrets,
+configure the `production` environment reviewer, approve the deploy job).
+
+Reading CI job logs (agent note): job-log download requires an authenticated
+GitHub token (fine-grained PAT with Actions read). Locally it is stored as the
+Windows **user** env var `GITHUB_TOKEN`; in PowerShell read it via
+`[Environment]::GetEnvironmentVariable('GITHUB_TOKEN','User')` (a running
+OpenCode process does not inherit it automatically). Never print or commit it.
+
 ## Stack will not start in production
 
 Services fail fast at startup when a required secret is blank or still a dev
