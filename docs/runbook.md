@@ -135,7 +135,9 @@ Status (Dec 2026): no Oracle Cloud VM is available, so the deployed-VM path in
 GitHub Actions UI until a VM exists so `main` stays green.
 
 Demo from the local machine instead (100% free: `cloudflared` quick tunnels
-need no account):
+need no account). **Chosen demo path (Dec 2026): local stack + quick tunnel.**
+The GitHub Student Pack → DigitalOcean droplet route below is only a fallback
+if an always-on public link is ever needed:
 
 1. Start the stack locally (README local run; dev compose publishes the
    gateway on `http://localhost:8080`).
