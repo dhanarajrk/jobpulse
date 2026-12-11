@@ -3,7 +3,7 @@ WORKDIR /src
 COPY . .
 RUN mvn -q -B -pl job-aggregator-service -am package -DskipTests
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 COPY --from=build /src/job-aggregator-service/target/*.jar app.jar
