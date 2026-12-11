@@ -41,7 +41,7 @@ jobs:
           print(f'JaCoCo aggregate: {covered}/{total} lines = {ratio:.1%}')
           sys.exit(0 if ratio >= 0.70 else 1)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: jacoco-reports
