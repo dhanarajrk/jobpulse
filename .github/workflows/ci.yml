@@ -140,11 +140,15 @@ jobs:
           tags: jobpulse-${{ matrix.service }}:ci
           cache-from: type=gha,scope=trivy-${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=trivy-${{ matrix.service }}
+      # Trivy via pinned docker image, not trivy-action: v0.28.0 of the action
+      # references aquasecurity/setup-trivy@v0.2.1, which no longer resolves.
+      # This is the same invocation verified locally; .trivyignore in the
+      # workspace root is auto-loaded from /work.
       - name: Scan for fixed HIGH/CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          image-ref: jobpulse-${{ matrix.service }}:ci
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/work" -w /work \
+            ghcr.io/aquasecurity/trivy:0.58.2 image \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            jobpulse-${{ matrix.service }}:ci
