@@ -102,7 +102,11 @@ public class SearchService {
 
     /** Deletes this user's in-flight runs and persisted states (account deletion purge). */
     public void purgeForCurrentUser() {
-        UUID ownerId = ownerResolver.currentOwnerId();
+        purgeForUser(ownerResolver.currentOwnerId());
+    }
+
+    /** Purge triggered by the user.deleted event; owner comes from the event, not a request. */
+    public void purgeForUser(UUID ownerId) {
         runs.values().removeIf(run -> ownerId.equals(run.state.ownerId()));
         store.deleteByOwner(ownerId);
     }

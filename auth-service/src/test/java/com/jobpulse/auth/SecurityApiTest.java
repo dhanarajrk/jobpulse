@@ -43,7 +43,7 @@ class SecurityApiTest {
     @MockBean
     private RefreshTokenRepository refreshTokens;
     @MockBean
-    private PurgeClient purges;
+    private OutboxEventRepository outbox;
 
     private final AppUser userA = new AppUser(UUID.randomUUID(), "sub-a", "a@example.com", "A");
     private final AppUser userB = new AppUser(UUID.randomUUID(), "sub-b", "b@example.com", "B");

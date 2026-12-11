@@ -1,0 +1,50 @@
+{
+  "rabbit_version": "4.4.1",
+  "rabbitmq_version": "4.4.1",
+  "vhosts": [
+    {"name": "/", "limits": {}, "metadata": {"description": "Default virtual host", "tags": [], "default_queue_type": "classic"}}
+  ],
+  "users": [
+    {"name": "jobpulse_admin", "password_hash": "wnD7B5K5q6fPInZ0iDIOZ9mzk9VyTel8aQ3f0ZGc9xaSbud8", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": ["administrator"], "limits": {}},
+    {"name": "jobpulse_auth", "password_hash": "XyHxn42UDLlTRp9UWbbtvP2tOlHu2+RDCm2CtuDFLuxzRWWJ", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
+    {"name": "jobpulse_resume", "password_hash": "NIeHpzphtK9fzq8SlswK2FQ+45H/5NNRTxxun3ZYJ4EhsFLA", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
+    {"name": "jobpulse_notify", "password_hash": "xq66KnM2LctQfTuXvQ/SxR6Itxr3XXwxZG2J6FF8LZxo6lei", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
+    {"name": "jobpulse_aggregator", "password_hash": "5j9RwHHnOw3/8TmVjuIQYmn0qgy3q4ZEHyZ+3/UZAy1E+57k", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}}
+  ],
+  "permissions": [
+    {"user": "jobpulse_admin", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*"},
+    {"user": "jobpulse_auth", "vhost": "/", "configure": "^jobfinder\\.events$", "write": "^jobfinder\\.events$", "read": "^$"},
+    {"user": "jobpulse_resume", "vhost": "/", "configure": "^(resume\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|resume\\.user-deleted(\\.dlq)?)$", "read": "^resume\\.user-deleted$"},
+    {"user": "jobpulse_notify", "vhost": "/", "configure": "^(notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?)$", "read": "^(notify\\.user-deleted|digest\\.requested|email\\.send)$"},
+    {"user": "jobpulse_aggregator", "vhost": "/", "configure": "^(aggregator\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|aggregator\\.user-deleted(\\.dlq)?)$", "read": "^aggregator\\.user-deleted$"}
+  ],
+  "exchanges": [
+    {"name": "jobfinder.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "jobfinder.dlx", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
+  ],
+  "queues": [
+    {"name": "resume.user-deleted", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "jobfinder.dlx", "x-dead-letter-routing-key": "resume.user-deleted.dlq"}},
+    {"name": "resume.user-deleted.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "notify.user-deleted", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "jobfinder.dlx", "x-dead-letter-routing-key": "notify.user-deleted.dlq"}},
+    {"name": "notify.user-deleted.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "aggregator.user-deleted", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "jobfinder.dlx", "x-dead-letter-routing-key": "aggregator.user-deleted.dlq"}},
+    {"name": "aggregator.user-deleted.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "digest.requested", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "jobfinder.dlx", "x-dead-letter-routing-key": "digest.requested.dlq"}},
+    {"name": "digest.requested.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
+    {"name": "email.send", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "jobfinder.dlx", "x-dead-letter-routing-key": "email.send.dlq"}},
+    {"name": "email.send.dlq", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}}
+  ],
+  "bindings": [
+    {"source": "jobfinder.events", "vhost": "/", "destination": "resume.user-deleted", "destination_type": "queue", "routing_key": "user.deleted", "arguments": {}},
+    {"source": "jobfinder.events", "vhost": "/", "destination": "notify.user-deleted", "destination_type": "queue", "routing_key": "user.deleted", "arguments": {}},
+    {"source": "jobfinder.events", "vhost": "/", "destination": "aggregator.user-deleted", "destination_type": "queue", "routing_key": "user.deleted", "arguments": {}},
+    {"source": "jobfinder.dlx", "vhost": "/", "destination": "resume.user-deleted.dlq", "destination_type": "queue", "routing_key": "resume.user-deleted.dlq", "arguments": {}},
+    {"source": "jobfinder.dlx", "vhost": "/", "destination": "notify.user-deleted.dlq", "destination_type": "queue", "routing_key": "notify.user-deleted.dlq", "arguments": {}},
+    {"source": "jobfinder.dlx", "vhost": "/", "destination": "aggregator.user-deleted.dlq", "destination_type": "queue", "routing_key": "aggregator.user-deleted.dlq", "arguments": {}},
+    {"source": "jobfinder.dlx", "vhost": "/", "destination": "digest.requested.dlq", "destination_type": "queue", "routing_key": "digest.requested.dlq", "arguments": {}},
+    {"source": "jobfinder.dlx", "vhost": "/", "destination": "email.send.dlq", "destination_type": "queue", "routing_key": "email.send.dlq", "arguments": {}}
+  ],
+  "parameters": [],
+  "policies": [],
+  "topic_permissions": []
+}

@@ -49,7 +49,13 @@ public class ProfileService {
 
     @Transactional
     public void deleteAllForCurrentUser() {
-        repository.deleteByOwnerId(ownerResolver.currentOwnerId());
+        deleteAllForUser(ownerResolver.currentOwnerId());
+    }
+
+    /** Purge triggered by the user.deleted event; owner comes from the event, not a request. */
+    @Transactional
+    public void deleteAllForUser(UUID ownerId) {
+        repository.deleteByOwnerId(ownerId);
     }
 
     private CandidateProfile owned(UUID id) {

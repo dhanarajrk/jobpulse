@@ -16,9 +16,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Runs one saved search against the last day of jobs and emails only new, well-scored matches (spec 21.3).
- * The search itself runs in job-aggregator-service (POST /internal/searches/run, B1); only the
- * snapshot, dedupe log and mailing stay here.
+ * Digest step 1 (spec 21.3): the scheduler publishes digest.requested via {@link #publishDueDigests()};
+ * the worker in {@link DigestWorkerService} calls job-aggregator and publishes email.send.
+ * Mailing and digest_log recording happen in {@link EmailWorkerService}.
  */
 @Service
 public class DigestService {
@@ -29,70 +29,53 @@ public class DigestService {
     private final SavedSearchRepository searches;
     private final DigestLogRepository digestLogs;
     private final JobSearchClient jobSearchClient;
-    private final DigestMailer mailer;
-    private final UnsubscribeTokenService tokens;
+    private final DigestPublisher publisher;
     private final NotifyProperties props;
     private final ObjectMapper mapper;
     private final Clock clock;
 
     public DigestService(SavedSearchRepository searches, DigestLogRepository digestLogs,
-            JobSearchClient jobSearchClient, DigestMailer mailer,
-            UnsubscribeTokenService tokens, NotifyProperties props, ObjectMapper mapper, Clock clock) {
+            JobSearchClient jobSearchClient, DigestPublisher publisher,
+            NotifyProperties props, ObjectMapper mapper, Clock clock) {
         this.searches = searches;
         this.digestLogs = digestLogs;
         this.jobSearchClient = jobSearchClient;
-        this.mailer = mailer;
-        this.tokens = tokens;
+        this.publisher = publisher;
         this.props = props;
         this.mapper = mapper;
         this.clock = clock;
     }
 
-    /** Every enabled search not run in the last 20 hours; one failure never stops the others. */
-    public void runDueDigests() {
+    /** Every enabled search not run in the last 20 hours gets a digest.requested message; failures are per-search. */
+    public void publishDueDigests() {
         Instant now = clock.instant();
         for (SavedSearch search : searches.findDueDigests(now.minus(DUE_AFTER))) {
             try {
-                runOne(search, now);
+                publisher.publishDigestRequested(search.getId());
             } catch (RuntimeException e) {
-                log.warn("Digest run failed for a saved search: {}", e.getClass().getSimpleName());
+                log.warn("Digest publish failed for a saved search: {}", e.getClass().getSimpleName());
             }
         }
     }
 
-    public void runOne(SavedSearch search) {
-        runOne(search, clock.instant());
-    }
-
-    void runOne(SavedSearch search, Instant now) {
+    /** Fresh, well-scored, not-yet-sent jobs for one search (runs the aggregator search for the last day). */
+    public List<ScoredJobDto> findFreshJobs(SavedSearch search) {
         ProfileDto snapshot = read(search.getProfileSnapshot(), ProfileDto.class);
         CreateSearchRequest params = read(search.getSearchParams(), CreateSearchRequest.class);
         String country = firstNonBlank(params.country(), snapshot.country(), "IN").strip().toUpperCase(Locale.ROOT);
         String state = firstNonBlank(params.state(), snapshot.state(), null);
         List<String> locations = params.locations() == null || params.locations().isEmpty()
                 ? snapshot.preferredLocations() : params.locations();
-        // Digests always look back one day, whatever maxAgeDays the saved search was created with;
-        // job-aggregator enforces that, this client only forwards the saved parameters.
         var request = new InternalSearchRequest(snapshot, country, state, locations, params.scope(),
                 params.remoteOk(), params.includeGlobalRemote(), params.includeSeniorRoles());
 
         List<ScoredJobDto> ranked = jobSearchClient.run(search.getOwnerId(), request);
         Set<String> alreadySent = digestLogs.findJobIdsBySavedSearchId(search.getId());
-        List<ScoredJobDto> fresh = ranked.stream()
+        return ranked.stream()
                 .filter(scored -> scored.score() >= props.minScore()
                         && !alreadySent.contains(scored.id()))
                 .limit(10)
                 .toList();
-
-        if (!fresh.isEmpty()) {
-            String unsubscribeUrl = props.appBaseUrl() + "/api/unsubscribe?token=" + tokens.createToken(search.getId());
-            mailer.send(search, fresh, unsubscribeUrl);
-            digestLogs.saveAll(fresh.stream()
-                    .map(scored -> new DigestLog(search.getId(), scored.id(), now)).toList());
-        }
-        // Marked even when nothing was new, so a search can never be emailed twice in one day.
-        search.markRun(now);
-        searches.save(search);
     }
 
     private <T> T read(String json, Class<T> type) {

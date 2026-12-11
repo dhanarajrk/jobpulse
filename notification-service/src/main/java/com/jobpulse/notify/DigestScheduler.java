@@ -32,7 +32,7 @@ public class DigestScheduler {
                 return;
             }
             try {
-                digestService.runDueDigests();
+                digestService.publishDueDigests();
             } finally {
                 unlock(connection);
             }

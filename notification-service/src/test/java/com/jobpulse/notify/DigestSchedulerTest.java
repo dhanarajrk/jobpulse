@@ -31,13 +31,13 @@ class DigestSchedulerTest {
     void runsDigestsWhenLockAcquired() throws Exception {
         DigestService digestService = mock(DigestService.class);
         scheduler(true, digestService).runDueDigests();
-        verify(digestService).runDueDigests();
+        verify(digestService).publishDueDigests();
     }
 
     @Test
     void skipsRunWhenAnotherInstanceHoldsLock() throws Exception {
         DigestService digestService = mock(DigestService.class);
         scheduler(false, digestService).runDueDigests();
-        verify(digestService, never()).runDueDigests();
+        verify(digestService, never()).publishDueDigests();
     }
 }

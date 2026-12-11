@@ -7,6 +7,27 @@ spring:
   threads:
     virtual:
       enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER_RESUME:jobpulse_resume}
+    password: ${RABBITMQ_PASSWORD_RESUME:resume-dev-password}
+    virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+      retry:
+        enabled: true
+        initial-interval: 500ms
+        max-attempts: 3
+        max-interval: 2s
+        multiplier: 2
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 5
+        default-requeue-rejected: false
   servlet:
     multipart:
       max-file-size: 5MB
@@ -29,6 +50,8 @@ jobpulse:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:}
     app-base-url: ${APP_BASE_URL:http://localhost:5173}
   internal-key: ${INTERNAL_API_KEY:}
+  messaging:
+    retry-delay-ms: ${JOBPULSE_MESSAGING_RETRY_DELAY_MS:1000}
 
 ai:
   enabled: ${AI_ENABLED:false}

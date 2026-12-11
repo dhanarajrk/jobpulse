@@ -124,3 +124,33 @@ OAuth 2.0 / consent-screen documentation. Setup steps live in `docs/auth.md`.
   (`openid`, `email`, `profile`) are exempt from the allowlist and the 7-day expiry and normally
   need no verification review. We nevertheless recommend publishing the consent screen before a
   public launch, and using separate Google projects for test and production.
+
+## RabbitMQ / Spring AMQP (B3)
+
+Verified on 2026-12-11 against the Spring Boot 3.5.16 AMQP documentation and the RabbitMQ
+4.4 Docker image (empirically, by booting the image with our definitions).
+
+- Boot 3.5.16's `spring-boot-starter-amqp` brings Spring AMQP 3.2.12. Publisher confirms are
+  enabled with `spring.rabbitmq.publisher-confirm-type: correlated`; the confirm future is
+  `CorrelationData.getFuture()` in 3.2.12, and unroutable (mandatory) returns are exposed as
+  `CorrelationData.getReturned()` — older blog snippets using `getReturnedMessage()` do not
+  compile against 3.2.12. We always send with `mandatory: true` and treat a returned message
+  as a failed publish.
+- Listeners use manual acknowledgement (`acknowledge-mode: manual`, `prefetch: 5`). The
+  container's retry advice is deliberately **not** enabled: it combines badly with manual ack.
+  Instead a small in-listener helper (`ManualAck`) retries the handler 3 times with doubling
+  backoff and then `basicNack(tag, false, false)`, which dead-letters via the queue's
+  `x-dead-letter-exchange` arguments. Ack happens only after the handler's transaction commits.
+- Image: `rabbitmq:4.4-management-alpine` (4.4.1 at check time). Definitions in
+  `deploy/rabbitmq/definitions.json` are imported at boot **only** when
+  `management.load_definitions = /etc/rabbitmq/definitions.json` is set in `rabbitmq.conf`
+  (RabbitMQ 4.4 does not auto-discover the file) and only into an empty data directory —
+  changing definitions later requires removing the `rabbitmq-data` volume.
+- There is no `guest` user: `RABBITMQ_DEFAULT_USER` is the administrator `jobpulse_admin`
+  (first boot only), `rabbitmq.conf` sets `loopback_users.guest = false`, and the definitions
+  declare one limited-permission user per service (`jobpulse_auth`, `jobpulse_resume`,
+  `jobpulse_notify`, `jobpulse_aggregator`). Verified empirically: `rabbitmqctl list_users`
+  shows exactly those five users and `guest` cannot authenticate.
+- Topology mirrors the code-declared beans in `common`'s `Messaging`: topic exchange
+  `jobfinder.events`, direct DLX `jobfinder.dlx`, durable queues with persistent messages,
+  `<queue>.dlq` queues for `user.deleted` consumers, `digest.requested` and `email.send`.

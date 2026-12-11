@@ -88,7 +88,12 @@ public class SavedSearchService {
 
     @Transactional
     public void deleteAllForCurrentUser() {
-        UUID owner = ownerResolver.currentOwnerId();
+        deleteAllForUser(ownerResolver.currentOwnerId());
+    }
+
+    /** Purge triggered by the user.deleted event; owner comes from the event, not a request. */
+    @Transactional
+    public void deleteAllForUser(UUID owner) {
         for (SavedSearch search : searches.findByOwnerIdOrderByCreatedAtAsc(owner)) {
             digestLogs.deleteBySavedSearchId(search.getId());
         }

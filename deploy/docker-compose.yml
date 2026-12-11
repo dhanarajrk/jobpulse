@@ -35,6 +35,26 @@ services:
       timeout: 5s
       retries: 10
 
+  # No published ports: AMQP + management UI stay on the internal network only (spec 21/22).
+  # Definitions load only on an empty data volume; users/topology are declared in code too.
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-jobpulse_admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-admin-dev-password}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    expose:
+      - "5672"
+      - "15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   # Dev only: catches digest email on 1025, web UI on 8025. Never in production (spec 22: no published ports except Caddy).
   mailhog:
     image: mailhog/mailhog
@@ -62,10 +82,15 @@ services:
       RESUME_SERVICE_URL: http://resume-service:8081
       NOTIFICATION_SERVICE_URL: http://notification-service:8084
       JOB_AGGREGATOR_SERVICE_URL: http://job-aggregator-service:8082
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER_AUTH: ${RABBITMQ_USER_AUTH:-jobpulse_auth}
+      RABBITMQ_PASSWORD_AUTH: ${RABBITMQ_PASSWORD_AUTH:-auth-dev-password}
       # Dev only: enables /dev/login for local smoke tests. Never set in production.
       SPRING_PROFILES_ACTIVE: dev
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     expose:
       - "8085"
@@ -94,8 +119,13 @@ services:
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER_RESUME: ${RABBITMQ_USER_RESUME:-jobpulse_resume}
+      RABBITMQ_PASSWORD_RESUME: ${RABBITMQ_PASSWORD_RESUME:-resume-dev-password}
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     expose:
       - "8081"
@@ -117,7 +147,12 @@ services:
       MATCHING_SERVICE_URL: http://matching-service:8083
       ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
       ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER_AGGREGATOR: ${RABBITMQ_USER_AGGREGATOR:-jobpulse_aggregator}
+      RABBITMQ_PASSWORD_AGGREGATOR: ${RABBITMQ_PASSWORD_AGGREGATOR:-aggregator-dev-password}
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       redis:
         condition: service_healthy
       resume-service:
@@ -162,8 +197,13 @@ services:
       DIGEST_CRON: ${DIGEST_CRON:-0 30 7 * * *}
       DIGEST_MIN_SCORE: ${DIGEST_MIN_SCORE:-50}
       UNSUBSCRIBE_SIGNING_KEY: ${UNSUBSCRIBE_SIGNING_KEY:-dev-unsubscribe-key-change-me}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER_NOTIFY: ${RABBITMQ_USER_NOTIFY:-jobpulse_notify}
+      RABBITMQ_PASSWORD_NOTIFY: ${RABBITMQ_PASSWORD_NOTIFY:-notify-dev-password}
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       job-aggregator-service:
         condition: service_started
@@ -204,3 +244,4 @@ services:
 
 volumes:
   postgres-data:
+  rabbitmq-data:

@@ -1,7 +1,6 @@
 package com.jobpulse.notify;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -24,7 +23,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 class DigestServiceTest {
 
@@ -33,7 +31,7 @@ class DigestServiceTest {
 
     private final Map<UUID, SavedSearch> searches = new HashMap<>();
     private final Set<String> sentJobIds = new HashSet<>();
-    private DigestMailer mailer;
+    private DigestPublisher publisher;
     private DigestService service;
     private SavedSearch saved;
 
@@ -47,11 +45,6 @@ class DigestServiceTest {
     void setUp() throws Exception {
         SavedSearchRepository searchRepo = mock(SavedSearchRepository.class);
         DigestLogRepository logRepo = mock(DigestLogRepository.class);
-        when(searchRepo.save(any())).thenAnswer(inv -> {
-            SavedSearch s = inv.getArgument(0);
-            searches.put(s.getId(), s);
-            return s;
-        });
         when(searchRepo.findDueDigests(any())).thenAnswer(inv -> {
             Instant cutoff = inv.getArgument(0);
             return searches.values().stream()
@@ -60,16 +53,11 @@ class DigestServiceTest {
                     .toList();
         });
         when(logRepo.findJobIdsBySavedSearchId(any())).thenAnswer(inv -> Set.copyOf(sentJobIds));
-        when(logRepo.saveAll(any())).thenAnswer(inv -> {
-            Iterable<DigestLog> logs = inv.getArgument(0);
-            logs.forEach(l -> sentJobIds.add(l.getId().getJobId()));
-            return logs;
-        });
 
         JobSearchClient jobSearchClient = mock(JobSearchClient.class);
         when(jobSearchClient.run(any(), any())).thenReturn(List.of(scored("j1"), scored("j2"), scored("j3")));
 
-        mailer = mock(DigestMailer.class);
+        publisher = mock(DigestPublisher.class);
         ObjectMapper mapper = new ObjectMapper();
         ProfileDto snapshot = new ProfileDto("Test User", 24, false, List.of("Java Developer"),
                 List.of(new SkillDto("Java", "language", "advanced", "x")),
@@ -82,33 +70,28 @@ class DigestServiceTest {
 
         NotifyProperties props = new NotifyProperties("http://localhost:5173", "digest@localhost", 50, "test-secret");
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new DigestService(searchRepo, logRepo, jobSearchClient, mailer,
-                new UnsubscribeTokenService(props, clock), props, mapper, clock);
+        service = new DigestService(searchRepo, logRepo, jobSearchClient, publisher, props, mapper, clock);
     }
 
     @Test
-    void sendsOnlyNewJobsAtOrAboveMinScoreAndRecordsThem() {
-        service.runOne(saved);
-
-        ArgumentCaptor<List<ScoredJobDto>> jobs = ArgumentCaptor.forClass(List.class);
-        verify(mailer, times(1)).send(any(), jobs.capture(), any());
-        assertEquals(Set.of("j1", "j3"), Set.copyOf(jobs.getValue().stream().map(ScoredJobDto::id).toList()));
-        assertEquals(Set.of("j1", "j3"), sentJobIds);
-        assertEquals(NOW, saved.getLastRunAt());
+    void findFreshJobsKeepsOnlyNewJobsAtOrAboveMinScore() {
+        List<ScoredJobDto> fresh = service.findFreshJobs(saved);
+        assertEquals(Set.of("j1", "j3"), Set.copyOf(fresh.stream().map(ScoredJobDto::id).toList()));
     }
 
     @Test
-    void neverSendsSameJobTwice() {
-        service.runOne(saved);
-        service.runOne(saved);
-        verify(mailer, times(1)).send(any(), any(), any());
+    void findFreshJobsNeverReturnsAlreadySentJobs() {
+        sentJobIds.addAll(Set.of("j1", "j3"));
+        assertEquals(List.of(), service.findFreshJobs(saved));
     }
 
     @Test
-    void atMostOneDigestPerSearchPerDay() {
-        service.runDueDigests();
-        service.runDueDigests();
-        verify(mailer, times(1)).send(any(), any(), any());
-        assertTrue(saved.getLastRunAt() != null);
+    void publishDueDigestsPublishesOncePerDueSearchPerDay() {
+        service.publishDueDigests();
+        verify(publisher, times(1)).publishDigestRequested(saved.getId());
+        // Once the worker has run it marks lastRunAt; simulate that, then the search is no longer due.
+        saved.markRun(NOW);
+        service.publishDueDigests();
+        verify(publisher, times(1)).publishDigestRequested(saved.getId());
     }
 }
