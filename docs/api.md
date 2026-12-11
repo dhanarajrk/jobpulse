@@ -154,3 +154,39 @@ Verified on 2026-12-11 against the Spring Boot 3.5.16 AMQP documentation and the
 - Topology mirrors the code-declared beans in `common`'s `Messaging`: topic exchange
   `jobfinder.events`, direct DLX `jobfinder.dlx`, durable queues with persistent messages,
   `<queue>.dlq` queues for `user.deleted` consumers, `digest.requested` and `email.send`.
+
+## Observability (B5, verified 2026-12-11)
+
+- **Structured JSON logging (Boot 3.5.16):** no extra library is needed. Setting
+  `logging.structured.format.console: ecs` makes Logback's
+  `ElasticCommonSchemaStructuredLogFormatter` emit one JSON object per line; the ECS
+  formatter copies **every** MDC pair into the JSON and fills `service.name` from
+  `spring.application.name`. `common`'s `CorrelationFilter` puts `requestId` (from the
+  gateway's `X-Request-Id` header, generated when absent) and `userId` (UUID only —
+  email-like or `internal` principals become null, never the email) into MDC, so both
+  appear on every log line. The gateway itself does not set MDC (reactive filters are
+  thread-hopping); its downstream services log the same `requestId`.
+- **Custom metrics** (Micrometer, exposed at `/actuator/prometheus` on every service):
+  `jobs_fetched_total{source}`, `source_errors_total{source}`,
+  `ai_calls_total{provider,outcome}` (success / error per provider attempt),
+  `search_duration_seconds` (timer per search run), `digest_emails_sent_total`,
+  `login_total{outcome}` (success / failure). `tailor_runs_total{mode}` is **deferred**
+  to Phase 2 (task C1): the tailor agent does not exist yet, so there is no code path
+  to count.
+- **RabbitMQ Prometheus plugin:** `rabbitmq_prometheus` is bundled; enabling it via the
+  mounted `deploy/rabbitmq/enabled_plugins` file
+  (`[rabbitmq_management,rabbitmq_prometheus].`) starts an HTTP listener on TCP **15692**
+  with path `/metrics`. Endpoint auth is optional and left **off by design** — the port is
+  reachable only inside the compose `app` network, never published. Verified empirically
+  against `rabbitmq:4.4-management-alpine`: the aggregated `/metrics` exposes
+  `rabbitmq_queue_consumers` (unlabeled), while per-queue depth needs the detailed scrape
+  `/metrics/detailed?family=queue_coarse_metrics`, which exposes
+  `rabbitmq_detailed_queue_messages{queue,vhost}` (plus `_ready` / `_unacked` gauges).
+  There is **no** detailed `queue_consumers` metric — the Grafana RabbitMQ dashboard and
+  the `DLQDepthAboveZero` alert (`sum(rabbitmq_detailed_queue_messages{queue=~".*\\.dlq"}) > 0`)
+  are written against these real names (`promtool check rules` passes).
+- **Pinned monitoring images:** `prom/prometheus:v3.5.0`, `grafana/grafana:12.2.0`,
+  `prom/node-exporter:v1.8.2`, `prom/blackbox-exporter:v0.25.0` (verified to exist via
+  `docker manifest inspect`). Grafana 12.x has no `-alpine` variant at these tags.
+  Prometheus/Grafana publish only `127.0.0.1:9090` / `127.0.0.1:3000` (SSH tunnel access);
+  `deploy/scripts/scan-compose.py` now encodes exactly that exception.

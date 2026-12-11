@@ -1,0 +1,51 @@
+groups:
+  - name: jobpulse
+    rules:
+      - alert: InstanceDown
+        expr: up{job=~"api-gateway|auth-service|resume-service|job-aggregator-service|matching-service|notification-service|rabbitmq"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down"
+          description: "Scrape target {{ $labels.job }} ({{ $labels.instance }}) has reported up==0 for over a minute."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          / sum(rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "5xx error rate above 5% for 5 minutes"
+          description: "More than 5% of HTTP requests returned 5xx over the last 5 minutes."
+
+      - alert: DLQDepthAboveZero
+        expr: sum(rabbitmq_detailed_queue_messages{queue=~".*\\.dlq"}) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Messages are sitting in a dead-letter queue"
+          description: "A DLQ queue has messages waiting. Check the RabbitMQ dashboard and consumer logs."
+
+      - alert: DiskAbove80Percent
+        expr: |
+          1 - node_filesystem_avail_bytes{mountpoint="/host", fstype!="rootfs"}
+          / node_filesystem_size_bytes{mountpoint="/host", fstype!="rootfs"} > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host disk above 80% full"
+          description: "The host filesystem (via node-exporter /host) is more than 80% full."
+
+      - alert: CertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) < 14 * 86400
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS certificate expires within 14 days"
+          description: "probe_ssl_earliest_cert_expiry for {{ $labels.instance }} is less than 14 days away. Check Caddy certificate renewal."

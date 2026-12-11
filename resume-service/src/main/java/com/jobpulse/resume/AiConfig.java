@@ -7,6 +7,8 @@ import java.util.Objects;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.client.RestClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,10 +22,11 @@ public class AiConfig {
 
     @Bean
     AiProviderChain aiProviderChain(AiProperties properties, ObjectMapper objectMapper,
-            RestClient.Builder builder) {
+            RestClient.Builder builder, ObjectProvider<MeterRegistry> metersProvider) {
+        MeterRegistry meters = metersProvider.getIfAvailable();
         if (!properties.enabled()) {
             return new AiProviderChain(List.of(), properties.chainBudget(), properties.cooldown(),
-                    properties.providerTimeout());
+                    properties.providerTimeout(), meters);
         }
         List<AiProvider> providers = properties.providers().stream()
                 .map(name -> provider(name, properties.endpoints().get(name), properties.providerTimeout(),
@@ -35,7 +38,7 @@ public class AiConfig {
             log.warn("AI parsing is enabled but no provider has a key; using the rule-based parser.");
         }
         return new AiProviderChain(providers, properties.chainBudget(), properties.cooldown(),
-                properties.providerTimeout());
+                properties.providerTimeout(), meters);
     }
 
     private AiProvider provider(String name, AiProperties.Provider endpoint, Duration timeout,

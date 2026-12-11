@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -46,6 +47,23 @@ class AiProviderChainTest {
         assertThat(result.fullName()).isEqualTo("First");
         server.verify(0, postRequestedFor(urlEqualTo("/chat/completions"))
                 .withHeader("Authorization", equalTo("Bearer second-key")));
+    }
+
+    @Test
+    void recordsAiCallsByProviderAndOutcome() {
+        stub("first-key", 429, "");
+        stub("second-key", 200, AiTestFixtures.profile("Second"));
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        AiProviderChain chain = new AiProviderChain(
+                List.of(provider("first", "first-key"), provider("second", "second-key")),
+                Duration.ofSeconds(15), Duration.ofMinutes(5), Duration.ofSeconds(2), registry);
+
+        chain.completeJson("system", "user", Profile.class);
+
+        assertThat(registry.find("ai_calls_total").tags("provider", "first", "outcome", "error")
+                .counter().count()).isEqualTo(1.0);
+        assertThat(registry.find("ai_calls_total").tags("provider", "second", "outcome", "success")
+                .counter().count()).isEqualTo(1.0);
     }
 
     @Test

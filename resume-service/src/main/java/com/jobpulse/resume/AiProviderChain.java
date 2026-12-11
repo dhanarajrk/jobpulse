@@ -1,6 +1,8 @@
 package com.jobpulse.resume;
 
+import com.jobpulse.common.Metrics;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.retry.Retry;
@@ -42,10 +44,17 @@ public class AiProviderChain {
     private final Duration cooldown;
     private final Map<String, Instant> cooldownUntil = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    private final MeterRegistry meters;
 
     public AiProviderChain(List<AiProvider> providers, Duration budget, Duration cooldown, Duration providerTimeout) {
+        this(providers, budget, cooldown, providerTimeout, null);
+    }
+
+    public AiProviderChain(List<AiProvider> providers, Duration budget, Duration cooldown, Duration providerTimeout,
+            MeterRegistry meters) {
         this.budget = budget;
         this.cooldown = cooldown;
+        this.meters = meters;
         this.guards = providers.stream().map(provider -> new Guard(provider, providerTimeout)).toList();
     }
 
@@ -66,26 +75,33 @@ public class AiProviderChain {
                     throw new AiUnavailableException("The AI chain ran out of time.", last);
                 }
                 try {
-                    return call(guard, systemPrompt, userContent, responseType, remaining);
+                    T result = call(guard, systemPrompt, userContent, responseType, remaining);
+                    Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "success");
+                    return result;
                 } catch (InvalidAiResponseException e) {
+                    Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
                     last = e;
                 } catch (CallNotPermittedException e) {
+                    Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
                     coolDown(guard);
                     last = e;
                     break;
                 } catch (AiHttpException e) {
+                    Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
                     if (e.status() == 429 || e.status() == TIMEOUT_STATUS) {
                         coolDown(guard);
                     }
                     last = e;
                     break;
                 } catch (ResourceAccessException e) {
+                    Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
                     if (isTimeout(e)) {
                         coolDown(guard);
                     }
                     last = e;
                     break;
                 } catch (RuntimeException e) {
+                    Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
                     last = e;
                     break;
                 }

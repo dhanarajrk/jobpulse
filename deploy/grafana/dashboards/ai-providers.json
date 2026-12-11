@@ -1,0 +1,47 @@
+{
+  "title": "JobPulse - AI providers",
+  "uid": "jobpulse-ai",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "tags": ["jobpulse"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "AI calls per second by provider and outcome",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "sum by (provider, outcome) (rate(ai_calls_total[5m]))", "legendFormat": "{{provider}} {{outcome}}"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "AI error ratio by provider",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+      "targets": [
+        {
+          "expr": "sum by (provider) (rate(ai_calls_total{outcome=\"error\"}[5m])) / clamp_min(sum by (provider) (rate(ai_calls_total[5m])), 0.001)",
+          "legendFormat": "{{provider}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Logins by outcome",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 24, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "sum by (outcome) (rate(login_total[5m]))", "legendFormat": "{{outcome}}"}
+      ]
+    }
+  ]
+}

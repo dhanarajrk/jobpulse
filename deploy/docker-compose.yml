@@ -7,7 +7,7 @@ x-logging: &default-logging
   driver: json-file
   options:
     max-size: "10m"
-    max-file: "3"
+    max-file: "5"
 
 # Hardening for our own (JRE-only) images, which run fine read-only as uid 10001.
 x-java-hardening: &java-hardening
@@ -101,6 +101,7 @@ services:
       - rabbitmq-data:/var/lib/rabbitmq
       - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     networks:
       - app
     healthcheck:
@@ -401,12 +402,92 @@ services:
       - app
       - data
 
+  # --- Observability (spec 22.3, profile "monitoring") -----------------------
+  # Bound to 127.0.0.1 only: reach them via SSH tunnel (docs/deploy.md).
+  prometheus:
+    <<: *infra-hardening
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - app
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+  grafana:
+    <<: *infra-hardening
+    image: grafana/grafana:12.2.0
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks:
+      - monitoring
+    depends_on:
+      prometheus:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+
+  node-exporter:
+    <<: *infra-hardening
+    image: prom/node-exporter:v1.8.2
+    profiles: [monitoring]
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+
+  blackbox-exporter:
+    <<: *infra-hardening
+    image: prom/blackbox-exporter:v0.25.0
+    profiles: [monitoring]
+    volumes:
+      - ./prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+
 volumes:
   postgres-data:
   redis-data:
   rabbitmq-data:
   caddy-data:
   caddy-config:
+  prometheus-data:
+  grafana-data:
 
 networks:
   # Public-facing only: Caddy <-> gateway.
@@ -416,3 +497,5 @@ networks:
   # Datastores. internal:true means no external connectivity at all.
   data:
     internal: true
+  # Prometheus/Grafana and the host exporters. Host ports stay 127.0.0.1-bound.
+  monitoring:

@@ -1,0 +1,44 @@
+{
+  "title": "JobPulse - RabbitMQ queues and DLQ",
+  "uid": "jobpulse-rabbitmq",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "tags": ["jobpulse"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Messages by queue (detailed)",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "rabbitmq_detailed_queue_messages", "legendFormat": "{{queue}}"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "DLQ depth",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "rabbitmq_detailed_queue_messages{queue=~\".*\\.dlq\"}", "legendFormat": "{{queue}}"}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Total consumers (aggregated endpoint)",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 24, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "rabbitmq_queue_consumers", "legendFormat": "consumers"}
+      ]
+    }
+  ]
+}

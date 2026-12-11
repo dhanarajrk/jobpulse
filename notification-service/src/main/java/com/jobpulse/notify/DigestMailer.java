@@ -1,6 +1,8 @@
 package com.jobpulse.notify;
 
+import com.jobpulse.common.Metrics;
 import com.jobpulse.common.dto.ScoredJobDto;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
@@ -9,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
@@ -18,10 +22,22 @@ public class DigestMailer {
 
     private final JavaMailSender mailSender;
     private final NotifyProperties props;
+    private final MeterRegistry meters;
 
     public DigestMailer(JavaMailSender mailSender, NotifyProperties props) {
+        this(mailSender, props, (MeterRegistry) null);
+    }
+
+    public DigestMailer(JavaMailSender mailSender, NotifyProperties props, MeterRegistry meters) {
         this.mailSender = mailSender;
         this.props = props;
+        this.meters = meters;
+    }
+
+    @Autowired
+    public DigestMailer(JavaMailSender mailSender, NotifyProperties props,
+            ObjectProvider<MeterRegistry> meters) {
+        this(mailSender, props, meters.getIfAvailable());
     }
 
     public void send(SavedSearch search, List<ScoredJobDto> jobs, String unsubscribeUrl) {
@@ -45,6 +61,7 @@ public class DigestMailer {
             message.setContent(alternative);
 
             mailSender.send(message);
+            Metrics.increment(meters, "digest_emails_sent_total");
         } catch (MessagingException e) {
             throw new IllegalStateException("Could not send digest email", e);
         }

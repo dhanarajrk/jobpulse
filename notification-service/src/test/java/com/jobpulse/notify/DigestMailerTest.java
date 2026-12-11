@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.jobpulse.common.dto.ScoredJobDto;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.mail.internet.MimeMessage;
 import java.time.Instant;
 import java.util.List;
@@ -62,5 +63,18 @@ class DigestMailerTest {
         verify(message).setSubject(subject.capture(), org.mockito.ArgumentMatchers.eq("UTF-8"));
         assertTrue(subject.getValue().startsWith("1 new jobs for Java jobs"));
         verify(mailSender).send(message);
+    }
+
+    @Test
+    void sendIncrementsDigestCounter() throws Exception {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        when(mailSender.createMimeMessage()).thenReturn(mock(MimeMessage.class));
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        DigestMailer mailer = new DigestMailer(mailSender, props, registry);
+
+        mailer.send(search, List.of(scored("Java Developer", 82)), "http://localhost:5173/unsubscribe");
+
+        org.assertj.core.api.Assertions.assertThat(
+                registry.find("digest_emails_sent_total").counter().count()).isEqualTo(1.0);
     }
 }

@@ -15,6 +15,7 @@ import com.jobpulse.common.dto.ScoredJobDto;
 import com.jobpulse.common.dto.SkillDto;
 import com.jobpulse.common.skills.SkillCatalog;
 import com.jobpulse.common.skills.SkillMatcher;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +34,7 @@ class SearchServiceTest {
     private final AtomicReference<SearchRequest> captured = new AtomicReference<>();
     private ProfileClient profiles;
     private SearchService service;
+    private SimpleMeterRegistry registry;
 
     @BeforeEach
     void setUp() {
@@ -42,15 +44,16 @@ class SearchServiceTest {
 
         SkillCatalog catalog = new SkillCatalog(mapper);
         SkillMatcher skillMatcher = new SkillMatcher(catalog);
+        registry = new SimpleMeterRegistry();
         JobSearchService searching = new JobSearchService(List.of(goodSource(), failingSource()),
-                skillMatcher, new LocationResolver(new Locations(mapper)), Duration.ofSeconds(2));
+                skillMatcher, new LocationResolver(new Locations(mapper)), Duration.ofSeconds(2), null, registry);
         ScoringClient scoring = mock(ScoringClient.class);
         when(scoring.rank(any(), any(), anyList(), any())).thenAnswer(invocation -> {
             List<Job> jobs = invocation.getArgument(2);
             return jobs.stream().map(SearchServiceTest::scored).toList();
         });
         service = new SearchService(profiles, searching, scoring,
-                new SearchStateStore(null), new DeepLinks(), currentOwner::get);
+                new SearchStateStore(null), new DeepLinks(), currentOwner::get, registry);
     }
 
     private static ScoredJobDto scored(Job job) {
@@ -77,6 +80,17 @@ class SearchServiceTest {
         assertThat(done.get("totalJobs")).isEqualTo(1);
         assertThat(results.jobs()).hasSize(1);
         assertThat(results.jobs().get(0).description()).isEqualTo("Python Django REST APIs");
+    }
+
+    @Test
+    void recordsFetchedErrorAndDurationMetrics() throws Exception {
+        SearchState created = service.create(createRequest());
+        awaitDone(created.searchId());
+
+        assertThat(registry.find("jobs_fetched_total").tags("source", "good").counter().count()).isEqualTo(1.0);
+        assertThat(registry.find("source_errors_total").tags("source", "failing").counter().count())
+                .isEqualTo(1.0);
+        assertThat(registry.find("search_duration_seconds").timer().count()).isEqualTo(1);
     }
 
     @Test

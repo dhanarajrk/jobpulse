@@ -102,3 +102,34 @@ The dev override adds MailHog (SMTP on 1025, UI on 8025), publishes Postgres/
 Redis/RabbitMQ-management/gateway ports for debugging, puts Caddy on
 18080/18443, and switches services to the `dev` profile (enables `/dev/login`).
 Never use the dev override in production.
+
+## 7. Monitoring (Prometheus + Grafana)
+
+Start the optional `monitoring` profile (from `deploy/`, with `.env` populated —
+`GRAFANA_ADMIN_PASSWORD` is required):
+
+    docker compose --profile monitoring up -d
+
+This starts Prometheus, Grafana (provisioned datasource + 5 JobPulse dashboards),
+node-exporter (host disk/CPU for the disk alert) and blackbox-exporter (TLS
+certificate-expiry probe). Both UIs bind **localhost only** (`127.0.0.1:3000` and
+`127.0.0.1:9090`); reach them through an SSH tunnel from your machine:
+
+    ssh -L 3000:localhost:3000 -L 9090:localhost:9090 user@vm
+
+Then open `http://localhost:3000` (Grafana admin, password from `.env`) or
+`http://localhost:9090` (Prometheus).
+
+Before starting, replace the `https://example.com` placeholder in
+`deploy/prometheus/prometheus.yml` (job `blackbox-cert`) with `https://$DOMAIN` —
+that target drives the `CertificateExpiringSoon` alert.
+
+Notes: RabbitMQ's Prometheus endpoint (port 15692) needs no password — it is
+reachable only inside the compose `app` network and is never published.
+`deploy/scripts/scan-compose.py` validates the monitoring profile too, including
+the localhost-bound port exception. Validate rule/config files after editing:
+
+    docker run --rm --entrypoint promtool -v "$PWD/prometheus:/etc/prometheus:ro" \
+      prom/prometheus:v3.5.0 check rules /etc/prometheus/alerts.yml
+    docker run --rm --entrypoint promtool -v "$PWD/prometheus:/etc/prometheus:ro" \
+      prom/prometheus:v3.5.0 check config /etc/prometheus/prometheus.yml

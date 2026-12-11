@@ -75,4 +75,15 @@ class CorrelationFilterTest {
                 (req, res) -> seenInternal.set(MDC.get("userId")));
         assertNull(seenInternal.get());
     }
+
+    @Test
+    void emailPrincipalNeverReachesUserIdMdc() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("someone@example.com", null,
+                        List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+        AtomicReference<String> seen = new AtomicReference<>("unset");
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/me"), new MockHttpServletResponse(),
+                (req, res) -> seen.set(MDC.get("userId")));
+        assertNull(seen.get());
+    }
 }

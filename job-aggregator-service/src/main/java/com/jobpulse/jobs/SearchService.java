@@ -1,6 +1,8 @@
 package com.jobpulse.jobs;
 
+import com.jobpulse.common.Metrics;
 import com.jobpulse.common.OwnerResolver;
+import io.micrometer.core.instrument.MeterRegistry;
 import com.jobpulse.common.Scope;
 import com.jobpulse.common.dto.CreateSearchRequest;
 import com.jobpulse.common.dto.ProfileDto;
@@ -20,6 +22,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -46,16 +50,30 @@ public class SearchService {
     private final SearchStateStore store;
     private final DeepLinks deepLinks;
     private final OwnerResolver ownerResolver;
+    private final MeterRegistry meters;
     private final Map<UUID, Run> runs = new ConcurrentHashMap<>();
 
     public SearchService(ProfileClient profiles, JobSearchService jobSearchService, ScoringClient scoring,
             SearchStateStore store, DeepLinks deepLinks, OwnerResolver ownerResolver) {
+        this(profiles, jobSearchService, scoring, store, deepLinks, ownerResolver, (MeterRegistry) null);
+    }
+
+    public SearchService(ProfileClient profiles, JobSearchService jobSearchService, ScoringClient scoring,
+            SearchStateStore store, DeepLinks deepLinks, OwnerResolver ownerResolver, MeterRegistry meters) {
         this.profiles = profiles;
         this.jobSearchService = jobSearchService;
         this.scoring = scoring;
         this.store = store;
         this.deepLinks = deepLinks;
         this.ownerResolver = ownerResolver;
+        this.meters = meters;
+    }
+
+    @Autowired
+    public SearchService(ProfileClient profiles, JobSearchService jobSearchService, ScoringClient scoring,
+            SearchStateStore store, DeepLinks deepLinks, OwnerResolver ownerResolver,
+            ObjectProvider<MeterRegistry> meters) {
+        this(profiles, jobSearchService, scoring, store, deepLinks, ownerResolver, meters.getIfAvailable());
     }
 
     public SearchState create(CreateSearchRequest request) {
@@ -187,6 +205,7 @@ public class SearchService {
             }
         });
         long durationMs = Duration.between(started, Instant.now()).toMillis();
+        Metrics.record(meters, "search_duration_seconds", Duration.ofMillis(durationMs));
         synchronized (run) {
             run.state = run.state.done(durationMs);
             store.save(run.state);

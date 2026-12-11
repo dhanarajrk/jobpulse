@@ -3,7 +3,8 @@
 
 Renders `docker compose config --format json` (dummy values are injected for
 any required-but-unset env vars) and fails when:
-  - anything besides caddy publishes a port, or a port other than 80/443 is published
+  - anything besides caddy publishes a port publicly (127.0.0.1-bound monitoring
+    ports are allowed), or caddy publishes a port other than 80/443
   - a java/caddy service runs as root, lacks cap_drop ALL, or has a writable rootfs
   - any service lacks a memory limit, restart policy or log rotation
   - an image is untagged or uses :latest
@@ -30,6 +31,7 @@ DUMMY_ENV = {
     "INTERNAL_API_KEY": "dummy", "GOOGLE_CLIENT_ID": "dummy",
     "GOOGLE_CLIENT_SECRET": "dummy", "UNSUBSCRIBE_SIGNING_KEY": "dummy",
     "SMTP_HOST": "smtp.example.com", "MAIL_FROM": "jobpulse@example.com",
+    "GRAFANA_ADMIN_PASSWORD": "dummy",
 }
 
 JAVA_AND_CADDY = ["auth-service", "resume-service", "job-aggregator-service",
@@ -41,7 +43,7 @@ def main() -> int:
     for k, v in DUMMY_ENV.items():
         env.setdefault(k, v)
     proc = subprocess.run(
-        ["docker", "compose", "-f", COMPOSE, "config", "--format", "json"],
+        ["docker", "compose", "--profile", "monitoring", "-f", COMPOSE, "config", "--format", "json"],
         capture_output=True, text=True, env=env)
     if proc.returncode != 0:
         print("FAIL: docker compose config failed:\n" + proc.stderr)
@@ -53,9 +55,11 @@ def main() -> int:
     for name, svc in services.items():
         for p in svc.get("ports", []) or []:
             published = str(p.get("published", ""))
-            if name != "caddy":
-                errors.append(f"{name}: publishes port {published} (only caddy may)")
-            if published not in ("80", "443"):
+            # Localhost-bound ports (127.0.0.1, e.g. monitoring profile) are not public.
+            localhost_only = p.get("host_ip") == "127.0.0.1"
+            if name != "caddy" and not localhost_only:
+                errors.append(f"{name}: publishes port {published} (only caddy may, or 127.0.0.1-bound)")
+            if name == "caddy" and published not in ("80", "443"):
                 errors.append(f"{name}: publishes unexpected port {published}")
 
         image = svc.get("image")
@@ -91,8 +95,9 @@ def main() -> int:
         for e in errors:
             print(" - " + e)
         return 1
-    print(f"Compose scan OK: {len(services)} services, only caddy publishes 80/443, "
-          "limits/restart/logging everywhere, java+caddy non-root/read-only/cap_drop.")
+    print(f"Compose scan OK: {len(services)} services, only caddy publishes 80/443 publicly "
+          "(localhost-bound monitoring ports allowed), limits/restart/logging everywhere, "
+          "java+caddy non-root/read-only/cap_drop.")
     return 0
 
 

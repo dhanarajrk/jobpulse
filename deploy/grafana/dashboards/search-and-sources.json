@@ -1,0 +1,55 @@
+{
+  "title": "JobPulse - Search and job sources",
+  "uid": "jobpulse-search",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "tags": ["jobpulse"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Jobs fetched per second by source",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "sum by (source) (rate(jobs_fetched_total[5m]))", "legendFormat": "{{source}}"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Source errors per second",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "sum by (source) (rate(source_errors_total[5m]))", "legendFormat": "{{source}}"}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Search duration p95",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(search_duration_seconds_bucket[5m])))", "legendFormat": "p95"}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Digest emails sent",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "targets": [
+        {"expr": "rate(digest_emails_sent_total[15m])", "legendFormat": "digests/s"}
+      ]
+    }
+  ]
+}

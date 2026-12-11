@@ -1,6 +1,8 @@
 package com.jobpulse.jobs;
 
+import com.jobpulse.common.Metrics;
 import com.jobpulse.common.skills.SkillMatcher;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -26,18 +28,25 @@ public class JobSearchService {
     private final RelevanceFilter relevanceFilter = new RelevanceFilter();
     private final Duration sourceTimeout;
     private final SourceResultCache cache;
+    private final MeterRegistry meters;
 
     public JobSearchService(List<JobSource> sources, SkillMatcher skillMatcher, LocationResolver locationResolver,
             Duration sourceTimeout) {
-        this(sources, skillMatcher, locationResolver, sourceTimeout, null);
+        this(sources, skillMatcher, locationResolver, sourceTimeout, null, null);
     }
 
     public JobSearchService(List<JobSource> sources, SkillMatcher skillMatcher, LocationResolver locationResolver,
             Duration sourceTimeout, SourceResultCache cache) {
+        this(sources, skillMatcher, locationResolver, sourceTimeout, cache, null);
+    }
+
+    public JobSearchService(List<JobSource> sources, SkillMatcher skillMatcher, LocationResolver locationResolver,
+            Duration sourceTimeout, SourceResultCache cache, MeterRegistry meters) {
         this.sources = List.copyOf(sources);
         this.normalizer = new JobNormalizer(skillMatcher, locationResolver);
         this.sourceTimeout = sourceTimeout == null ? Duration.ofSeconds(8) : sourceTimeout;
         this.cache = cache;
+        this.meters = meters;
     }
 
     public List<Job> search(SearchRequest request) {
@@ -78,9 +87,12 @@ public class JobSearchService {
                     .orTimeout(sourceTimeout.toMillis(), TimeUnit.MILLISECONDS)
                     .handle((raw, error) -> {
                         if (error != null) {
+                            Metrics.increment(meters, "source_errors_total", "source", source.id());
                             listener.error(source.id(), message(error));
                         } else {
-                            listener.jobs(source.id(), process(raw, request, now, seen));
+                            List<Job> batch = process(raw, request, now, seen);
+                            Metrics.incrementBy(meters, "jobs_fetched_total", batch.size(), "source", source.id());
+                            listener.jobs(source.id(), batch);
                         }
                         return null;
                     });

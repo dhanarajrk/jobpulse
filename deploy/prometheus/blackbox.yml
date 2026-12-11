@@ -1,0 +1,7 @@
+modules:
+  https_cert:
+    prober: https
+    timeout: 10s
+    https:
+      tls_config:
+        insecure_skip_verify: false
