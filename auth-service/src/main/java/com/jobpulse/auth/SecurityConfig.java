@@ -86,6 +86,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, LOGIN_PATH, CALLBACK_PATH, "/dev/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus", "/health", "/.well-known/jwks.json", "/error").permitAll()
+                        // springdoc UI/API docs: internal-only (Caddy/gateway never route these paths, spec 22.1)
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/internal/**").hasAuthority("ROLE_INTERNAL")
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

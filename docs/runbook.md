@@ -84,6 +84,48 @@ Caddy renews automatically. If HTTPS fails: check DNS `A` record points at the
 VM, ports 80/443 are open in the OCI security list **and** ufw, then read
 `docker compose logs caddy`.
 
+## Deploy (GitHub Actions, B6)
+
+On every push to `main`, `.github/workflows/deploy.yml` builds multi-arch
+(`linux/amd64`, `linux/arm64`) images for the six Java services, tags them
+with the commit SHA and pushes them to GHCR
+(`ghcr.io/<owner>/jobpulse-<service>:<sha>`). A deploy job behind the
+`production` GitHub Environment approval then SSHes to the VM (secrets
+`VM_HOST`, `VM_USER`, `VM_SSH_KEY`, `VM_DEPLOY_PATH`) and runs
+`deploy/scripts/deploy.sh <sha>`, which:
+
+1. records the previous `IMAGE_TAG` from `.env` and sets the new tag,
+2. rebuilds `web/dist` in a `node:22-alpine` container when it is missing or stale,
+3. `docker compose pull && docker compose up -d` (serial, `COMPOSE_PARALLEL_LIMIT=1`),
+4. runs `deploy/scripts/smoke-test.sh` (unauthenticated `/api/me` and
+   `/api/profiles/{id}` must return 401 through Caddy, plus security-header
+   checks).
+
+If the smoke test fails, `deploy.sh` restores the previous `IMAGE_TAG`,
+pulls and starts it again, and exits non-zero — the GitHub run goes red.
+First-time VM setup: `docker login ghcr.io` with a token that can read the
+packages (or make the GHCR packages public), and a checkout of this repo on
+`main` at `VM_DEPLOY_PATH` with `deploy/.env` (mode 600) populated; see
+`docs/deploy.md`. Manual deploy without GitHub: run the same script by hand
+with any previously pushed tag, e.g. `bash deploy/scripts/deploy.sh <sha>`.
+
+## Rollback
+
+The release unit is the image tag (commit SHA) in `IMAGE_TAG`:
+
+    bash deploy/scripts/deploy.sh <previous-sha>
+
+This pulls the previous images, restarts, and smoke-tests them (rolling
+further back automatically if that tag also fails its smoke test — to the
+tag recorded before this rollback). Flyway migrations are forward-only and
+backward compatible (spec 22.2), so an older image works with the newer
+schema; never edit an applied migration. Database-level recovery is the
+backup restore below, not a rollback.
+
+To re-run an older release from GitHub instead: find its SHA in the GHCR
+package versions (or the Actions run that built it) and run the manual
+command above on the VM.
+
 ## Stack will not start in production
 
 Services fail fast at startup when a required secret is blank or still a dev

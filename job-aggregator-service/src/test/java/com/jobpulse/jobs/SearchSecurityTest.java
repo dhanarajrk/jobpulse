@@ -2,6 +2,7 @@ package com.jobpulse.jobs;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,6 +65,24 @@ class SearchSecurityTest {
                         .content(body()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.searchId").value(searchId.toString()));
+    }
+
+    /** Cross-user access to every {id} endpoint is 404 (ownership itself is
+     *  enforced in SearchService.owned and covered by SearchServiceTest). */
+    @Test
+    void otherUsersSearchIs404OnResultsStreamAndDeeplinks() throws Exception {
+        UUID other = UUID.randomUUID();
+        when(service.results(searchId)).thenThrow(new SearchNotFoundException(searchId));
+        when(service.stream(searchId)).thenThrow(new SearchNotFoundException(searchId));
+        when(service.deeplinks(searchId)).thenThrow(new SearchNotFoundException(searchId));
+        String bearer = "Bearer " + TestTokens.token(other);
+
+        mvc.perform(get("/api/searches/{id}/results", searchId).header("Authorization", bearer))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/searches/{id}/stream", searchId).header("Authorization", bearer))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/searches/{id}/deeplinks", searchId).header("Authorization", bearer))
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -31,7 +31,7 @@ DUMMY_ENV = {
     "INTERNAL_API_KEY": "dummy", "GOOGLE_CLIENT_ID": "dummy",
     "GOOGLE_CLIENT_SECRET": "dummy", "UNSUBSCRIBE_SIGNING_KEY": "dummy",
     "SMTP_HOST": "smtp.example.com", "MAIL_FROM": "jobpulse@example.com",
-    "GRAFANA_ADMIN_PASSWORD": "dummy",
+    "GRAFANA_ADMIN_PASSWORD": "dummy", "IMAGE_TAG": "testsha",
 }
 
 JAVA_AND_CADDY = ["auth-service", "resume-service", "job-aggregator-service",

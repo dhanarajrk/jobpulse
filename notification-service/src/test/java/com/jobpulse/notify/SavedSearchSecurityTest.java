@@ -3,8 +3,12 @@ package com.jobpulse.notify;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -109,6 +113,31 @@ class SavedSearchSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body()))
                 .andExpect(status().isCreated());
+    }
+
+    /** Cross-user PATCH/DELETE on /api/saved-searches/{id} is 404 and must not
+     *  change or delete the owner's saved search (criterion 18). */
+    @Test
+    void otherUsersSavedSearchIs404OnPatchAndDelete() throws Exception {
+        UUID id = UUID.randomUUID();
+        SavedSearch saved = new SavedSearch(id, owner, "me@example.com", "Java jobs", "{}", "{}", true);
+        when(searches.findById(id)).thenReturn(Optional.of(saved));
+        UUID other = UUID.randomUUID();
+        String bearer = "Bearer " + TestTokens.token(other);
+
+        mvc.perform(patch("/api/saved-searches/{id}", id)
+                        .header("Authorization", bearer)
+                        .header("X-Requested-By", "job-finder")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Hijacked\"}"))
+                .andExpect(status().isNotFound());
+        assertTrue(saved.getName().equals("Java jobs"));
+
+        mvc.perform(delete("/api/saved-searches/{id}", id)
+                        .header("Authorization", bearer)
+                        .header("X-Requested-By", "job-finder"))
+                .andExpect(status().isNotFound());
+        verify(searches, never()).delete(any());
     }
 
     @Test

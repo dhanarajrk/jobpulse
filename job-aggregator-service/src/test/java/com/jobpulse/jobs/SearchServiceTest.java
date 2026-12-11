@@ -118,6 +118,8 @@ class SearchServiceTest {
                 .isInstanceOf(SearchNotFoundException.class);
         assertThatThrownBy(() -> service.deeplinks(created.searchId()))
                 .isInstanceOf(SearchNotFoundException.class);
+        assertThatThrownBy(() -> service.stream(created.searchId()))
+                .isInstanceOf(SearchNotFoundException.class);
     }
 
     @Test

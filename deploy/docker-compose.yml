@@ -162,6 +162,7 @@ services:
     build:
       context: ..
       dockerfile: auth-service/Dockerfile
+    image: ghcr.io/dhanarajrk/jobpulse-auth-service:${IMAGE_TAG:-latest}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       AUTH_DB_URL: ${AUTH_DB_URL:-jdbc:postgresql://postgres:5432/auth_db}
@@ -206,6 +207,7 @@ services:
     build:
       context: ..
       dockerfile: resume-service/Dockerfile
+    image: ghcr.io/dhanarajrk/jobpulse-resume-service:${IMAGE_TAG:-latest}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       RESUME_DB_URL: ${RESUME_DB_URL:-jdbc:postgresql://postgres:5432/resume_db}
@@ -254,6 +256,7 @@ services:
     build:
       context: ..
       dockerfile: job-aggregator-service/Dockerfile
+    image: ghcr.io/dhanarajrk/jobpulse-job-aggregator-service:${IMAGE_TAG:-latest}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       REDIS_HOST: redis
@@ -297,6 +300,7 @@ services:
     build:
       context: ..
       dockerfile: matching-service/Dockerfile
+    image: ghcr.io/dhanarajrk/jobpulse-matching-service:${IMAGE_TAG:-latest}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       JWT_ISSUER: ${JWT_ISSUER:-jobpulse}
@@ -323,6 +327,7 @@ services:
     build:
       context: ..
       dockerfile: notification-service/Dockerfile
+    image: ghcr.io/dhanarajrk/jobpulse-notification-service:${IMAGE_TAG:-latest}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       NOTIFY_DB_URL: ${NOTIFY_DB_URL:-jdbc:postgresql://postgres:5432/notify_db}
@@ -371,6 +376,7 @@ services:
     build:
       context: ..
       dockerfile: api-gateway/Dockerfile
+    image: ghcr.io/dhanarajrk/jobpulse-api-gateway:${IMAGE_TAG:-latest}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       JWT_ISSUER: ${JWT_ISSUER:-jobpulse}

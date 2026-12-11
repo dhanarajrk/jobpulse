@@ -1,4 +1,10 @@
-# External APIs
+# APIs
+
+This document has two parts: the **external APIs** the app calls (LLM
+providers, job sources, Google OAuth — verified against official docs), and
+the app's own **REST API** (further below).
+
+## External APIs
 
 Checked against the official documentation on 2026-12-10. The application only sends
 PII-stripped resume text; contact details are extracted locally and never sent.
@@ -190,3 +196,29 @@ Verified on 2026-12-11 against the Spring Boot 3.5.16 AMQP documentation and the
   `docker manifest inspect`). Grafana 12.x has no `-alpine` variant at these tags.
   Prometheus/Grafana publish only `127.0.0.1:9090` / `127.0.0.1:3000` (SSH tunnel access);
   `deploy/scripts/scan-compose.py` now encodes exactly that exception.
+
+---
+
+# REST API (JobPulse itself)
+
+All browser-facing endpoints are under `/api/*` on the gateway (Caddy ->
+api-gateway). They require the `access_token` httpOnly cookie (or a Bearer
+token); unauthenticated calls get `401`. State-changing calls must send the
+`X-Requested-By: job-finder` header. Unknown or other users' resources get
+`404`. `/internal/*` endpoints are never routed by the gateway/Caddy and
+require the internal API key.
+
+| Area | Endpoints | Service |
+|---|---|---|
+| Auth | `GET /api/auth/login/google`, `GET /api/auth/callback/google`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET/DELETE /api/me` | auth-service |
+| Resumes/profiles | `POST /api/resumes` (multipart upload), `GET/PUT /api/profiles/{id}` | resume-service |
+| Search | `POST /api/searches`, `GET /api/searches/{id}/stream` (SSE), `GET /api/searches/{id}/results`, `GET /api/searches/{id}/deeplinks` | job-aggregator-service |
+| Saved searches | `POST/GET /api/saved-searches`, `PATCH/DELETE /api/saved-searches/{id}`, `GET/POST /api/unsubscribe` (public signed token) | notification-service |
+| Internal | `/internal/users/{id}`, `/internal/profiles/...`, `/internal/searches/run`, `/internal/score`, `/internal/saved-searches` | per service |
+
+Generated OpenAPI specs (springdoc) live in `docs/openapi/`
+(`auth-service.json`, `resume-service.json`, `job-aggregator-service.json`,
+`matching-service.json`, `notification-service.json`). They are
+internal-only by design (spec 22.1): not reachable through Caddy or the
+gateway. Regenerate against a running dev stack with
+`deploy/scripts/generate-openapi.sh`.
