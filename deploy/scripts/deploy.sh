@@ -36,7 +36,7 @@ echo "Deploying IMAGE_TAG=$TAG (previous: $PREV_TAG) using $ENV_FILE"
 if [ "${FORCE_WEB_BUILD:-0}" = "1" ] || [ ! -f ../web/dist/index.html ] || \
    [ -n "$(find ../web/src ../web/index.html -newer ../web/dist/index.html 2>/dev/null | head -1)" ]; then
   echo "Building web frontend (node:22-alpine) ..."
-  docker run --rm -v "$PWD/../web:/work" -w /work node:22-alpine sh -c 'npm ci && npm run build'
+  docker run --rm -v "$PWD/../web:/work" -w /work -e "VITE_FEATURE_TAILOR=${VITE_FEATURE_TAILOR:-true}" node:22-alpine sh -c 'npm ci && npm run build'
 else
   echo "web/dist is up to date, skipping frontend build"
 fi

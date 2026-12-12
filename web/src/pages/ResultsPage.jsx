@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createSavedSearch, createSearch, getDeepLinks, getSearchResults, searchStreamUrl } from '../api/client'
 import { applyResultsView, mergeJobs, postedAgo } from './resultsView'
-
-const TAILOR_ENABLED = import.meta.env.VITE_FEATURE_TAILOR === 'true'
+import TailorPanel from '../components/TailorPanel'
 
 function ScoreRing({ score }) {
   const value = Math.max(0, Math.min(100, Math.round(score ?? 0)))
@@ -23,7 +22,7 @@ function ScoreRing({ score }) {
   )
 }
 
-function JobCard({ job }) {
+function JobCard({ job, tailorEnabled, tailorDisabled, onTailor }) {
   return (
     <article className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <ScoreRing score={job.score} />
@@ -68,8 +67,13 @@ function JobCard({ job }) {
           ) : (
             <span className="text-sm text-slate-400">No apply link</span>
           )}
-          {TAILOR_ENABLED && (
-            <button type="button" disabled className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-500">
+          {tailorEnabled && (
+            <button
+              type="button"
+              onClick={() => onTailor(job)}
+              disabled={tailorDisabled}
+              className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-50"
+            >
               Tailor resume for this job
             </button>
           )}
@@ -100,7 +104,12 @@ export default function ResultsPage() {
   const [saveDigest, setSaveDigest] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  // Tailor results cached per job in this page; reopening a panel reuses them with no new run (spec 14.1).
+  const [tailorCache, setTailorCache] = useState({})
+  const [openTailorJobId, setOpenTailorJobId] = useState(null)
+  const [tailorRunning, setTailorRunning] = useState(false)
   const eventSourceRef = useRef(null)
+  const tailorEnabled = import.meta.env.VITE_FEATURE_TAILOR === 'true'
 
   useEffect(() => {
     let active = true
@@ -344,7 +353,25 @@ export default function ResultsPage() {
 
       <section className="space-y-4">
         {visible.map((job) => (
-          <JobCard key={job.id} job={job} />
+          <div key={job.id} className="space-y-4">
+            <JobCard
+              job={job}
+              tailorEnabled={tailorEnabled}
+              tailorDisabled={tailorRunning && openTailorJobId !== job.id}
+              onTailor={(clicked) => setOpenTailorJobId(clicked.id)}
+            />
+            {tailorEnabled && openTailorJobId === job.id && (
+              <TailorPanel
+                searchId={searchId}
+                job={job}
+                profileId={search?.profileId}
+                cachedResult={tailorCache[job.id] ?? null}
+                onResult={(fresh) => setTailorCache((current) => ({ ...current, [job.id]: fresh }))}
+                onClose={() => setOpenTailorJobId(null)}
+                onRunningChange={setTailorRunning}
+              />
+            )}
+          </div>
         ))}
         {finished && visible.length === 0 && (
           <p className="rounded border border-slate-200 bg-white p-6 text-center text-slate-600">

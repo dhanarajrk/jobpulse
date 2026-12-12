@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getProfile, LOGIN_URL } from './client'
+import { getProfile, LOGIN_URL, tailoredDownloadUrl, tailorJob, updateTailored } from './client'
 
 function response(status, body) {
   return {
@@ -52,5 +52,30 @@ describe('client auth behaviour', () => {
 
     await expect(getProfile('p1')).rejects.toThrow('Unauthorized')
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('posts tailor only when called, with regenerate as an explicit flag', async () => {
+    const fetchMock = stubFetch([response(200, { tailorId: 't1' }), response(200, { tailorId: 't1' })])
+
+    await tailorJob('s1', 'job/1')
+    await tailorJob('s1', 'job/1', { regenerate: true })
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/searches/s1/jobs/job%2F1/tailor')
+    expect(fetchMock.mock.calls[0][1].method).toBe('POST')
+    expect(fetchMock.mock.calls[0][1].headers['X-Requested-By']).toBe('job-finder')
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/searches/s1/jobs/job%2F1/tailor?regenerate=true')
+  })
+
+  it('puts tailored edits and builds download URLs', async () => {
+    const fetchMock = stubFetch([response(200, { tailorId: 't1' })])
+    const edited = { tailorId: 't1', resume: { headline: 'New' } }
+
+    await updateTailored('t1', edited)
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/tailored/t1')
+    expect(fetchMock.mock.calls[0][1].method).toBe('PUT')
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(edited)
+    expect(tailoredDownloadUrl('t1', 'pdf')).toBe('/api/tailored/t1/resume.pdf')
+    expect(tailoredDownloadUrl('t1', 'docx')).toBe('/api/tailored/t1/resume.docx')
   })
 })

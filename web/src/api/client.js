@@ -99,6 +99,21 @@ export function searchStreamUrl(searchId) {
   return `${BASE}/searches/${searchId}/stream`
 }
 
+/** The only tailor trigger (spec 14.1): call this from the button click, never automatically. */
+export function tailorJob(searchId, jobId, { regenerate = false, signal } = {}) {
+  const query = regenerate ? '?regenerate=true' : ''
+  return request(`/searches/${searchId}/jobs/${encodeURIComponent(jobId)}/tailor${query}`, { method: 'POST', signal })
+}
+
+/** Store the user's edits to a tailored resume (spec 14.9). */
+export function updateTailored(tailorId, tailored) {
+  return request(`/tailored/${tailorId}`, { method: 'PUT', body: JSON.stringify(tailored) })
+}
+
+export function tailoredDownloadUrl(tailorId, format) {
+  return `${BASE}/tailored/${tailorId}/resume.${format}`
+}
+
 /** XHR because fetch cannot report upload progress. */
 export function uploadResume(file, onProgress) {
   return new Promise((resolve, reject) => {

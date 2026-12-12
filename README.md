@@ -94,6 +94,71 @@ CI (`.github/workflows/ci.yml`) runs the same on every PR: backend tests with
 the JaCoCo gate, frontend tests/build, CodeQL, dependency review, gitleaks and
 a Trivy scan of every service image.
 
+## Tailor agent (Phase 2)
+
+Enable it with `VITE_FEATURE_TAILOR=true` in `web/.env` before `npm run dev`
+or `npm run build` (the shipped `web/.env.example` already sets it, and the
+VM deploy script passes it to the web build by default).
+
+**Trigger and cost control.** Tailoring runs only when you click
+"Tailor resume for this job" on one job card — never automatically, in the
+background, or in bulk, and only one job at a time. The result is cached in
+Redis for 1 hour (`tailor:{ownerId}:{profileVersionHash}:{jobId}`), so a
+second click for the same job and profile shows the cached result with no AI
+call; only the explicit **Regenerate** button (and the gateway's
+10 runs/user/hour limit) can start a new run. The model receives only the job
+title, the first 6,000 characters of the job description, and a compact
+PII-free profile projection plus tool results. Your name and contact details
+are added only when the downloaded file is rendered — they are never sent to
+an AI provider. Ranking, keyword counting, ordering, layout and rendering
+stay in deterministic server code, which costs no tokens. If your profile has
+no name/email yet, the panel asks for contact details first, saves them to
+the profile, and only then tailors.
+
+**Tools.** The agent can call exactly five read-only tools over the request
+data only (no database, no internet): `get_job_description`,
+`get_candidate_profile`, `get_score_breakdown`,
+`find_resume_evidence(keyword)` and `check_keyword_match(draft)`. These are
+also what the panel's "How I decided" list shows.
+
+**Limits.** At most 5 tool iterations, 2 revisions, a token budget and a 30 s
+timeout; the run stops early once the ATS estimate reaches 80% or no addable
+keywords remain.
+
+**Guardrails.** The agent may only rewrite your real bullets (strong verbs,
+under 160 characters, posting wording only when truthful) and must never
+invent employers, titles, dates, tools, numbers or results — instead the
+panel shows metric suggestions ("add a number if true…") next to the bullet.
+Job-description and tool text is untrusted: embedded instructions in them are
+ignored. After generation the server validates the JSON (one retry), then
+overwrites titles/companies/dates from your profile, drops skills that are
+not in your profile or evidence, caps 4 bullets per entry, clamps the rating
+to the deterministic score ±1.5, computes the verdict from the rating
+(≥7 Apply, 5–6.5 Apply with changes, <5 Skip — never by the model),
+recomputes the ATS percentage with the keyword matcher, and caps any keyword
+at 3 occurrences (no keyword stuffing). The ATS % shown is the app's own
+estimate, not the score of Resume Worded, Jobscan or other scanners.
+
+**Format 4 downloads.** The file is one page always, single column, in the
+order header → Summary → Skills → Experience → Projects → Education.
+Helvetica (PDF) / Arial (DOCX), 10–10.5 pt, headings bold caps, 0.7 in
+margins, A4 (Letter for US/CA), black text, no tables, columns, text boxes,
+header/footer, images, icons or photo. Entry headers read
+`Company | Title | Nov 2024 - Apr 2025` (pipes, never tabs), bullets start
+with `•`, and the headline is the posting's exact job title plus your top
+skills. To stay on one page it trims the lowest-relevance bullets, then
+projects beyond the first three, then the font (minimum 9.5 pt) — Education
+is never dropped. The filename is `{First}_{Last}_Resume.pdf` (or `.docx`),
+and the panel's "How an ATS reads it" preview shows the same reading order.
+
+**Fallback.** With AI disabled, unavailable, over budget, or returning
+invalid output, the endpoint returns mode `deterministic_fallback`: your
+original wording with numeric bullets first, matched skills first, the exact
+job title as headline, rating = score/10 with the same verdict thresholds,
+and keyword groups from the matcher. The panel labels this "basic version
+(AI unavailable)" and downloads still work. Edits in the panel are saved with
+`PUT /api/tailored/{tailorId}` and the downloads render that stored version.
+
 ## Docs
 
 - `docs/SYSTEM_DESIGN.md` — how it fits together and why

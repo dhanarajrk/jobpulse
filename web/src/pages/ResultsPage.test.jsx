@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ResultsPage from './ResultsPage'
-import { createSavedSearch } from '../api/client'
+import { createSavedSearch, tailorJob } from '../api/client'
 
 const instances = []
 
@@ -39,6 +39,34 @@ vi.mock('../api/client', () => ({
   })),
   getDeepLinks: vi.fn(async () => [{ portal: 'linkedin', url: 'https://www.linkedin.com/jobs/search/?keywords=Java' }]),
   searchStreamUrl: (id) => `/api/searches/${id}/stream`,
+  getProfile: vi.fn(async () => ({
+    id: 'profile-1',
+    fullName: 'Test User',
+    contact: { email: 'test@example.com', links: [] },
+  })),
+  updateProfile: vi.fn(async (id, profile) => profile),
+  updateTailored: vi.fn(async (id, body) => body),
+  tailoredDownloadUrl: (id, format) => `/api/tailored/${id}/resume.${format}`,
+  tailorJob: vi.fn(async () => ({
+    tailorId: 't-1',
+    rating: 7.5,
+    verdict: 'APPLY',
+    strengths: ['Strong Java'],
+    gaps: [],
+    atsMatchPercent: 82,
+    keywords: { covered: ['Java'], addable: [], notInProfile: [] },
+    resume: {
+      headline: 'Software Engineer 1 | Java',
+      summary: 'Summary',
+      skills: [{ group: 'Languages', items: ['Java'] }],
+      experience: [{ title: 'Software Engineer', company: 'Acme', start: '2022-01', end: '2024-01', bullets: ['Built Java'] }],
+      projects: [],
+      education: [],
+    },
+    metricSuggestions: [],
+    toolTrace: [{ tool: 'check_keyword_match', summary: '82% covered' }],
+    mode: 'agent',
+  })),
 }))
 
 function job(id, title, score, daysAgo) {
@@ -70,6 +98,7 @@ describe('ResultsPage streaming', () => {
     instances.length = 0
     global.EventSource = FakeEventSource
     vi.mocked(createSavedSearch).mockClear()
+    vi.mocked(tailorJob).mockClear()
   })
 
   it('re-sorts when a new batch arrives and shows a failing source chip', async () => {
@@ -137,5 +166,35 @@ describe('ResultsPage streaming', () => {
       'href',
       'https://www.linkedin.com/jobs/search/?keywords=Java',
     )
+  })
+
+  it('sends nothing to tailor before the click, and a second click shows the cached result', async () => {
+    vi.stubEnv('VITE_FEATURE_TAILOR', 'true')
+    try {
+      render(
+        <MemoryRouter initialEntries={['/results/search-1']}>
+          <Routes>
+            <Route path="/results/:searchId" element={<ResultsPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+      await screen.findByRole('heading', { name: 'Fresh jobs for you' })
+      act(() => instances[0].emit('jobs', { source: 'good', jobs: [job('a', 'Java Role', 90, 1)] }))
+      expect(screen.getByText('Java Role')).toBeInTheDocument()
+      expect(tailorJob).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tailor resume for this job' }))
+      expect(await screen.findByText('7.5 / 10')).toBeInTheDocument()
+      expect(tailorJob).toHaveBeenCalledTimes(1)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      expect(screen.queryByText('7.5 / 10')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tailor resume for this job' }))
+      expect(await screen.findByText('7.5 / 10')).toBeInTheDocument()
+      expect(tailorJob).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
