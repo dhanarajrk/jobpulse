@@ -32,9 +32,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token == null) {
             token = TokenService.cookieValue(request, TokenService.ACCESS_COOKIE);
         }
-        if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (token != null) {
             try {
                 var jwt = tokenService.decodeAccessToken(token);
+                // A valid JWT always wins over a session-restored OAuth2 authentication, whose
+                // principal name is the Google subject rather than our user id.
                 var authentication = new UsernamePasswordAuthenticationToken(jwt.getSubject(), null,
                         List.of(new SimpleGrantedAuthority("ROLE_USER")));
                 SecurityContextHolder.getContext().setAuthentication(authentication);

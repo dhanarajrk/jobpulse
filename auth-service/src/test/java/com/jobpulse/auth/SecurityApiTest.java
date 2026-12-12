@@ -23,6 +23,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Auth-service security slice: JWT entry point, request guard, refresh rotation, Google PKCE. */
@@ -93,6 +97,24 @@ class SecurityApiTest {
                 .andExpect(jsonPath("$.email").value("a@example.com"));
         mockMvc.perform(get("/api/me").cookie(new Cookie("access_token", tokenService.issueAccessToken(userA))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void jwtReplacesRestoredOAuthSessionAuthentication() throws Exception {
+        // After a real Google login the session holds an authentication named by the Google
+        // subject; a valid JWT cookie must replace it (OwnerResolver expects our user id).
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("110211506799118677941", null, List.of()));
+        var request = new MockHttpServletRequest();
+        request.setCookies(new Cookie(TokenService.ACCESS_COOKIE, tokenService.issueAccessToken(userA)));
+        try {
+            new JwtAuthenticationFilter(tokenService).doFilter(request, new MockHttpServletResponse(),
+                    (req, res) -> { });
+            assertThat(SecurityContextHolder.getContext().getAuthentication().getName())
+                    .isEqualTo(userA.getId().toString());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test
