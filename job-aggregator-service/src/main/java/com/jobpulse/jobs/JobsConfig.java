@@ -54,6 +54,11 @@ public class JobsConfig {
     }
 
     @Bean
+    TailorStore tailorStore(StringRedisTemplate redis) {
+        return new TailorStore(redis);
+    }
+
+    @Bean
     JobSearchService jobSearchService(java.util.List<JobSource> sources, SkillMatcher skillMatcher,
             LocationResolver locationResolver, SourceResultCache cache, ObjectProvider<MeterRegistry> meters) {
         return new JobSearchService(sources, skillMatcher, locationResolver, Duration.ofSeconds(8), cache,

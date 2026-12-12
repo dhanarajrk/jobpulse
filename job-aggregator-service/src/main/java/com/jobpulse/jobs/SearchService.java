@@ -127,6 +127,21 @@ public class SearchService {
     public void purgeForUser(UUID ownerId) {
         runs.values().removeIf(run -> ownerId.equals(run.state.ownerId()));
         store.deleteByOwner(ownerId);
+        if (tailorStore != null) {
+            tailorStore.deleteByOwner(ownerId);
+        }
+    }
+
+    private volatile TailorStore tailorStore;
+
+    @Autowired(required = false)
+    void setTailorStore(TailorStore tailorStore) {
+        this.tailorStore = tailorStore;
+    }
+
+    /** Owner-checked state for the tailor flow (same 404 rule as results/stream). */
+    SearchState ownedState(UUID searchId) {
+        return owned(searchId);
     }
 
     public SearchResults results(UUID searchId) {

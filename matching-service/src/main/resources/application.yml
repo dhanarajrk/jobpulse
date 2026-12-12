@@ -24,6 +24,34 @@ jobpulse:
     app-base-url: ${APP_BASE_URL:http://localhost:5173}
   internal-key: ${INTERNAL_API_KEY:}
 
+# Tailor agent only (spec 8/14): same env keys as resume parsing plus per-provider supports-tools.
+# A provider is used only when enabled, key+model set, and supports-tools=true. Gemini uses its
+# OpenAI-compatible endpoint (see docs/api.md) so one client class serves all four providers.
+ai:
+  enabled: ${AI_ENABLED:false}
+  providers: ${AI_PROVIDERS:groq,cloudflare,openrouter,gemini}
+  endpoints:
+    groq:
+      base-url: https://api.groq.com/openai/v1
+      api-key: ${GROQ_API_KEY:}
+      model: ${GROQ_MODEL:}
+      supports-tools: ${GROQ_SUPPORTS_TOOLS:false}
+    cloudflare:
+      base-url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:}/ai/v1
+      api-key: ${CLOUDFLARE_API_TOKEN:}
+      model: ${CLOUDFLARE_MODEL:}
+      supports-tools: ${CLOUDFLARE_SUPPORTS_TOOLS:false}
+    openrouter:
+      base-url: https://openrouter.ai/api/v1
+      api-key: ${OPENROUTER_API_KEY:}
+      model: ${OPENROUTER_MODEL:}
+      supports-tools: ${OPENROUTER_SUPPORTS_TOOLS:false}
+    gemini:
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:}
+      supports-tools: ${GEMINI_SUPPORTS_TOOLS:false}
+
 management:
   metrics:
     export:

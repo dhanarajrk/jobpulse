@@ -32,6 +32,30 @@ PII-stripped resume text; contact details are extracted locally and never sent.
 - The whole chain has a 15-second budget. Each provider call has a 10-second timeout and two
   retries, all enforced through Resilience4j.
 - `ai.endpoints.*.supports-tools` is `false` by default. The resume parser does not use tools.
+
+### Tailor agent (Phase 2, task C1) — Spring AI verification, 2026-12-12
+
+- **Version:** Spring AI **1.1.8** is used in matching-service only. The current Spring AI 2.1.x line
+  requires Spring Boot 4.x, while this project is on Spring Boot 3.5.16, so 1.1.8 (the last line
+  supporting Boot 3.4/3.5) is the compatible choice; verified against the 1.1.8 docs and the
+  `spring-ai-bom`/`spring-ai-openai`/`spring-ai-client-chat` 1.1.8 artifacts.
+- **Tool-calling API (1.1.x):** `@Tool`/`@ToolParam` methods on a plain class, executed by the client
+  internally via `ChatClient.create(chatModel).prompt().system(...).user(...).tools(myTools).call().content()`
+  (the `ToolCallingAdvisor` API is 2.x and does not apply here). Exactly the five read-only tools of
+  spec 14.5 are exposed; they read only the request data.
+- **Pointing one client at every provider:** `OpenAiChatModel` is built programmatically per provider
+  (`OpenAiApi.builder().baseUrl(...).apiKey(...).completionsPath("/chat/completions")` + model from env):
+  Groq `https://api.groq.com/openai/v1`, Cloudflare `https://api.cloudflare.com/client/v4/accounts/{id}/ai/v1`,
+  OpenRouter `https://openrouter.ai/api/v1`. Gemini also has a native Spring AI module
+  (`spring-ai-google-genai`), but its **OpenAI-compatible endpoint**
+  `https://generativelanguage.googleapis.com/v1beta/openai` supports function calling, so the same
+  `OpenAiChatModel` class is used for all four and no second client stack is added.
+- **Free models / tool support:** tool support stays **model-dependent** (see the table above: Groq and
+  Gemini advertise tools; Cloudflare and OpenRouter depend on the chosen model). Nothing is hard-coded:
+  a provider tailors only when `AI_ENABLED=true`, key and model are set, **and** the operator sets
+  `<PROVIDER>_SUPPORTS_TOOLS=true` for a model verified to support tools. Otherwise matching-service
+  returns the deterministic fallback and makes no AI call. Gemini free-tier data terms above apply
+  unchanged to tailoring.
 - Contact data is stripped before any request and restored from the local extractor afterwards.
   Responses are checked against `locations.json` and `skill-aliases.json`; unknown locations
   fall back to the rule-based parser.
@@ -176,9 +200,8 @@ Verified on 2026-12-11 against the Spring Boot 3.5.16 AMQP documentation and the
   `jobs_fetched_total{source}`, `source_errors_total{source}`,
   `ai_calls_total{provider,outcome}` (success / error per provider attempt),
   `search_duration_seconds` (timer per search run), `digest_emails_sent_total`,
-  `login_total{outcome}` (success / failure). `tailor_runs_total{mode}` is **deferred**
-  to Phase 2 (task C1): the tailor agent does not exist yet, so there is no code path
-  to count.
+  `login_total{outcome}` (success / failure), `tailor_runs_total{mode}`
+  (agent / deterministic_fallback, emitted by the C1 tailor agent).
 - **RabbitMQ Prometheus plugin:** `rabbitmq_prometheus` is bundled; enabling it via the
   mounted `deploy/rabbitmq/enabled_plugins` file
   (`[rabbitmq_management,rabbitmq_prometheus].`) starts an HTTP listener on TCP **15692**
@@ -213,6 +236,7 @@ require the internal API key.
 | Auth | `GET /api/auth/login/google`, `GET /api/auth/callback/google`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET/DELETE /api/me` | auth-service |
 | Resumes/profiles | `POST /api/resumes` (multipart upload), `GET/PUT /api/profiles/{id}` | resume-service |
 | Search | `POST /api/searches`, `GET /api/searches/{id}/stream` (SSE), `GET /api/searches/{id}/results`, `GET /api/searches/{id}/deeplinks` | job-aggregator-service |
+| Tailor resume | `POST /api/searches/{id}/jobs/{jobId}/tailor` (`?regenerate=true` forces; cached 1h in Redis; gateway limit 10/user/hour — the only trigger), `PUT /api/tailored/{tailorId}` (user edits, stored verbatim), internal `POST /internal/tailor` + `GET /internal/profiles/{id}?view=llm` (PII-free) | job-aggregator-service / matching-service / resume-service |
 | Saved searches | `POST/GET /api/saved-searches`, `PATCH/DELETE /api/saved-searches/{id}`, `GET/POST /api/unsubscribe` (public signed token) | notification-service |
 | Internal | `/internal/users/{id}`, `/internal/profiles/...`, `/internal/searches/run`, `/internal/score`, `/internal/saved-searches` | per service |
 

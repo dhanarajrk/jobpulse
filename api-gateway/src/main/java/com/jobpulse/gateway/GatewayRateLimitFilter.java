@@ -121,7 +121,8 @@ public class GatewayRateLimitFilter implements GlobalFilter, Ordered {
             if (post && path.equals("/api/searches")) {
                 limits.add(new Limit("user:" + user + ":searches", 30, 3600, false));
             }
-            if (post && path.startsWith("/api/tailored")) {
+            if (post && (path.startsWith("/api/tailored")
+                    || (path.startsWith("/api/searches/") && path.endsWith("/tailor")))) {
                 limits.add(new Limit("user:" + user + ":tailor", 10, 3600, true));
             }
         } else if (path.startsWith("/api/auth/")) {

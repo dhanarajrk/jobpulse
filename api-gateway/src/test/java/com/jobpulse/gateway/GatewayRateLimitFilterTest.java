@@ -59,6 +59,22 @@ class GatewayRateLimitFilterTest {
     }
 
     @Test
+    void tailorOverTenPerHourIs429WithRedisDown() {
+        GatewayRateLimitFilter filter = new GatewayRateLimitFilter(failingRedis());
+        GatewayFilterChain chain = countingChain();
+        String user = UUID.randomUUID().toString();
+        String path = "/api/searches/" + UUID.randomUUID() + "/jobs/job-1/tailor";
+        MockServerWebExchange last = null;
+        for (int i = 0; i < 11; i++) {
+            last = exchange(HttpMethod.POST, path, true);
+            last.getAttributes().put(GatewayAuthFilter.USER_ID_ATTR, user);
+            filter.filter(last, chain).block();
+        }
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, last.getResponse().getStatusCode());
+        assertEquals(10, chainCalls.get());
+    }
+
+    @Test
     void failOpenForGeneralLimitWhenRedisDown() {
         GatewayRateLimitFilter filter = new GatewayRateLimitFilter(null);
         GatewayFilterChain chain = countingChain();
