@@ -2,9 +2,13 @@ package com.jobpulse.jobs;
 
 import com.jobpulse.common.dto.TailorResponseDto;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,6 +37,24 @@ public class TailorController {
     @PutMapping("/tailored/{tailorId}")
     public TailorResponseDto edit(@PathVariable UUID tailorId, @RequestBody TailorResponseDto edits) {
         return service.edit(tailorId, edits);
+    }
+
+    @GetMapping("/tailored/{tailorId}/resume.pdf")
+    public ResponseEntity<byte[]> resumePdf(@PathVariable UUID tailorId) {
+        return download(service.downloadPdf(tailorId));
+    }
+
+    @GetMapping("/tailored/{tailorId}/resume.docx")
+    public ResponseEntity<byte[]> resumeDocx(@PathVariable UUID tailorId) {
+        return download(service.downloadDocx(tailorId));
+    }
+
+    private static ResponseEntity<byte[]> download(TailorService.Downloaded downloaded) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(downloaded.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + downloaded.fileName() + "\"")
+                .contentLength(downloaded.content().length)
+                .body(downloaded.content());
     }
 
     @ExceptionHandler({SearchNotFoundException.class, ProfileNotFoundException.class, TailorNotFoundException.class})

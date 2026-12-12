@@ -13,13 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-/** view=llm returns the PII-free tailor projection (spec 14.5); default stays the slim DTO. */
+/** view=llm returns the PII-free tailor projection (spec 14.5); view=full returns name/country/contact for rendering (C2); default stays the slim DTO. */
 class InternalProfileControllerTest {
 
     @Test
     void llmViewHasWorkHistoryAndNoContactDefaultStaysSlim() throws Exception {
         Profile profile = new Profile("Test User",
-                new Contact("secret@example.com", "9999999999", "Bengaluru", List.of()),
+                new Contact("secret@example.com", "9999999999", "Bengaluru",
+                        List.of(new Link("GitHub", "https://github.com/test"))),
                 "Java Developer", 24, false, List.of("Java Developer"),
                 List.of(new Skill("Java", "language", "advanced", "Built Java APIs")),
                 List.of(new Education("B.Tech", "State University", 2018, 2022)),
@@ -43,6 +44,19 @@ class InternalProfileControllerTest {
         mvc.perform(get("/internal/profiles/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workHistory").doesNotExist())
+                .andExpect(jsonPath("$.contact").doesNotExist())
                 .andExpect(jsonPath("$.skills[0].name").value("Java"));
+
+        mvc.perform(get("/internal/profiles/{id}?view=full", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Test User"))
+                .andExpect(jsonPath("$.country").value("IN"))
+                .andExpect(jsonPath("$.contact.email").value("secret@example.com"))
+                .andExpect(jsonPath("$.contact.phone").value("9999999999"))
+                .andExpect(jsonPath("$.contact.location").value("Bengaluru"))
+                .andExpect(jsonPath("$.contact.links[0].label").value("GitHub"))
+                .andExpect(jsonPath("$.contact.links[0].url").value("https://github.com/test"))
+                .andExpect(jsonPath("$.workHistory").doesNotExist())
+                .andExpect(jsonPath("$.skills").doesNotExist());
     }
 }

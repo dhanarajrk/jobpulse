@@ -3,6 +3,7 @@ package com.jobpulse.jobs;
 import com.jobpulse.common.InternalAuth;
 import com.jobpulse.common.OwnerResolver;
 import com.jobpulse.common.ResilientCall;
+import com.jobpulse.common.dto.FullProfileDto;
 import com.jobpulse.common.dto.ProfileDto;
 import com.jobpulse.common.dto.TailorProfileDto;
 import java.util.UUID;
@@ -63,6 +64,24 @@ public class ProfileClient {
                     .headers(headers -> InternalAuth.applyKey(headers, internalKey, ownerId))
                     .retrieve()
                     .body(TailorProfileDto.class));
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
+                throw new ProfileNotFoundException(profileId);
+            }
+            throw e;
+        }
+    }
+
+    /** Full projection (name/contact) for rendering a download (C2): same auth/internal-key headers as fetch. */
+    public FullProfileDto fetchFull(UUID profileId) {
+        UUID ownerId = ownerResolver.currentOwnerId();
+        try {
+            return resilient.call("resume-service", () -> client.get()
+                    .uri("/internal/profiles/{id}?view=full", profileId)
+                    .header("Authorization", currentBearer())
+                    .headers(headers -> InternalAuth.applyKey(headers, internalKey, ownerId))
+                    .retrieve()
+                    .body(FullProfileDto.class));
         } catch (RestClientResponseException e) {
             if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
                 throw new ProfileNotFoundException(profileId);

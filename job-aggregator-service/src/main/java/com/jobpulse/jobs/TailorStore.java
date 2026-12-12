@@ -15,7 +15,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  */
 public class TailorStore {
 
-    public record Stored(UUID ownerId, String cacheKey, TailorResponseDto response) {
+    /** Stored tailored resume; profileId joins the full projection at download time (C2 rendering). */
+    public record Stored(UUID ownerId, String cacheKey, TailorResponseDto response, UUID profileId) {
+
+        public Stored(UUID ownerId, String cacheKey, TailorResponseDto response) {
+            this(ownerId, cacheKey, response, null);
+        }
     }
 
     static final Duration CACHE_TTL = Duration.ofHours(1);

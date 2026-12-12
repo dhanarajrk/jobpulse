@@ -2,16 +2,19 @@ package com.jobpulse.jobs;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobpulse.common.OwnerResolver;
+import com.jobpulse.common.dto.FullProfileDto;
 import com.jobpulse.common.dto.JobDto;
 import com.jobpulse.common.dto.ScoreBreakdownDto;
 import com.jobpulse.common.dto.ScoredJobDto;
 import com.jobpulse.common.dto.TailorProfileDto;
 import com.jobpulse.common.dto.TailorRequestDto;
 import com.jobpulse.common.dto.TailorResponseDto;
+import com.jobpulse.render.ResumeRenderer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -30,15 +33,23 @@ public class TailorService {
     private final TailorStore store;
     private final OwnerResolver ownerResolver;
     private final ObjectMapper mapper;
+    private final ResumeRenderer renderer;
 
     public TailorService(SearchService searches, ProfileClient profiles, TailorClient tailorClient,
             TailorStore store, OwnerResolver ownerResolver, ObjectMapper mapper) {
+        this(searches, profiles, tailorClient, store, ownerResolver, mapper, new ResumeRenderer());
+    }
+
+    @Autowired
+    public TailorService(SearchService searches, ProfileClient profiles, TailorClient tailorClient,
+            TailorStore store, OwnerResolver ownerResolver, ObjectMapper mapper, ResumeRenderer renderer) {
         this.searches = searches;
         this.profiles = profiles;
         this.tailorClient = tailorClient;
         this.store = store;
         this.ownerResolver = ownerResolver;
         this.mapper = mapper;
+        this.renderer = renderer;
     }
 
     public TailorResponseDto tailor(UUID searchId, String jobId, boolean regenerate) {
@@ -62,23 +73,51 @@ public class TailorService {
         if (response.tailorId() == null || response.tailorId().isBlank()) {
             response = withId(response, UUID.randomUUID().toString());
         }
-        store.saveTailored(new TailorStore.Stored(state.ownerId(), cacheKey, response));
+        store.saveTailored(new TailorStore.Stored(state.ownerId(), cacheKey, response, state.profileId()));
         store.saveCache(cacheKey, response);
         return response;
     }
 
     /** Stores user edits verbatim (spec 14.9): honesty filters apply to AI output only, never to user edits. */
     public TailorResponseDto edit(UUID tailorId, TailorResponseDto edits) {
+        TailorStore.Stored stored = ownedStored(tailorId);
+        TailorResponseDto updated = edits == null || edits.resume() == null
+                ? stored.response() : stored.response().withResume(edits.resume());
+        store.saveTailored(new TailorStore.Stored(stored.ownerId(), stored.cacheKey(), updated, stored.profileId()));
+        store.saveCache(stored.cacheKey(), updated);
+        return updated;
+    }
+
+    /** One-page PDF download of the stored resume (C2): full profile supplies name/contact at render time only. */
+    public Downloaded downloadPdf(UUID tailorId) {
+        return download(tailorId, true);
+    }
+
+    public Downloaded downloadDocx(UUID tailorId) {
+        return download(tailorId, false);
+    }
+
+    public record Downloaded(byte[] content, String fileName, String contentType) {
+    }
+
+    private Downloaded download(UUID tailorId, boolean pdf) {
+        TailorStore.Stored stored = ownedStored(tailorId);
+        FullProfileDto profile = stored.profileId() == null ? null : profiles.fetchFull(stored.profileId());
+        byte[] content = pdf ? renderer.toPdf(stored.response(), profile)
+                : renderer.toDocx(stored.response(), profile);
+        String fileName = ResumeRenderer.fileName(profile == null ? null : profile.fullName(), pdf);
+        String contentType = pdf ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        return new Downloaded(content, fileName, contentType);
+    }
+
+    private TailorStore.Stored ownedStored(UUID tailorId) {
         TailorStore.Stored stored = store.findTailored(tailorId)
                 .orElseThrow(() -> new TailorNotFoundException("Tailored resume not found: " + tailorId));
         if (!stored.ownerId().equals(ownerResolver.currentOwnerId())) {
             throw new TailorNotFoundException("Tailored resume not found: " + tailorId);
         }
-        TailorResponseDto updated = edits == null || edits.resume() == null
-                ? stored.response() : stored.response().withResume(edits.resume());
-        store.saveTailored(new TailorStore.Stored(stored.ownerId(), stored.cacheKey(), updated));
-        store.saveCache(stored.cacheKey(), updated);
-        return updated;
+        return stored;
     }
 
     static JobDto toJobDto(ScoredJobDto scored) {

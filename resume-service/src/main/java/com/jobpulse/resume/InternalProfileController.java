@@ -1,5 +1,6 @@
 package com.jobpulse.resume;
 
+import com.jobpulse.common.dto.FullProfileDto;
 import com.jobpulse.common.dto.ProfileDto;
 import com.jobpulse.common.dto.SkillDto;
 import com.jobpulse.common.dto.TailorProfileDto;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Internal only: other services get the slim ProfileDto (or the PII-free llm view for tailoring); contact never leaves this service. */
+/** Internal only: other services get the slim ProfileDto, the PII-free llm view for tailoring, or the full view (name/contact) for rendering a download. */
 @RestController
 public class InternalProfileController {
 
@@ -27,7 +28,10 @@ public class InternalProfileController {
     @GetMapping("/internal/profiles/{id}")
     public Object find(@PathVariable UUID id, @RequestParam(required = false) String view) {
         Profile profile = profiles.find(id);
-        return "llm".equalsIgnoreCase(view) ? toTailorDto(profile.llm()) : toDto(profile);
+        if ("llm".equalsIgnoreCase(view)) {
+            return toTailorDto(profile.llm());
+        }
+        return "full".equalsIgnoreCase(view) ? toFullDto(profile) : toDto(profile);
     }
 
     @DeleteMapping("/internal/profiles")
@@ -48,6 +52,15 @@ public class InternalProfileController {
                         .map(skill -> new SkillDto(skill.name(), skill.category(), skill.level(), skill.evidence()))
                         .toList(),
                 profile.country(), profile.state(), profile.preferredLocations(), profile.searchKeywords());
+    }
+
+    /** Name + country + contact for resume rendering (C2). Contact goes only to the user's own download, never to an AI provider. */
+    static FullProfileDto toFullDto(Profile profile) {
+        Contact contact = profile.contact();
+        FullProfileDto.Contact dto = contact == null ? null
+                : new FullProfileDto.Contact(contact.email(), contact.phone(), contact.location(),
+                        contact.links().stream().map(link -> new FullProfileDto.Link(link.label(), link.url())).toList());
+        return new FullProfileDto(profile.fullName(), profile.country(), dto);
     }
 
     static TailorProfileDto toTailorDto(Profile profile) {
