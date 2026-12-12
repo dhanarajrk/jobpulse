@@ -63,7 +63,7 @@ public class SecurityConfig {
                 .clientSecret(properties.googleClientSecret())
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .redirectUri("{baseUrl}" + CALLBACK_PATH)
+                .redirectUri(redirectUri())
                 .scope("openid", "email", "profile")
                 .authorizationUri("https://accounts.google.com/o/oauth2/v2/auth")
                 .tokenUri("https://oauth2.googleapis.com/token")
@@ -75,6 +75,12 @@ public class SecurityConfig {
                 .clientSettings(ClientSettings.builder().requireProofKey(true).build())
                 .build();
         return new InMemoryClientRegistrationRepository(google);
+    }
+
+    // Behind Caddy/gateway the request URL is internal, so build the callback from the public base URL when configured.
+    private String redirectUri() {
+        String base = properties.appBaseUrl();
+        return base == null || base.isBlank() ? "{baseUrl}" + CALLBACK_PATH : base + CALLBACK_PATH;
     }
 
     @Bean

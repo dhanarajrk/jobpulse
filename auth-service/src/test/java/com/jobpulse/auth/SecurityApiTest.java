@@ -150,7 +150,8 @@ class SecurityApiTest {
                 .andExpect(header().string("Location", org.hamcrest.Matchers.allOf(
                         org.hamcrest.Matchers.containsString("https://accounts.google.com/o/oauth2/v2/auth"),
                         org.hamcrest.Matchers.containsString("code_challenge="),
-                        org.hamcrest.Matchers.containsString("code_challenge_method=S256"))));
+                        org.hamcrest.Matchers.containsString("code_challenge_method=S256"),
+                        org.hamcrest.Matchers.containsString("redirect_uri=" + APP + SecurityConfig.CALLBACK_PATH))));
     }
 
     @Test
