@@ -45,7 +45,14 @@
         <dependencies>
             <!-- Trivy HIGH/CRITICAL pins (B6 CI fix, 2026-12-11): Boot 3.5.16 manages
                  vulnerable jackson/netty/amqp-client/bcprov. Remove each pin once the
-                 Boot/Cloud train manages a fixed version. Declared first so they win. -->
+                 Boot/Cloud train manages a fixed version. Declared first so they win.
+                 mcp-core pin (C3 CI fix, 2026-12-12): Spring AI 1.1.8 pulls mcp-core
+                 0.18.3 (CVE-2026-35568 HIGH); our code uses no MCP classes directly. -->
+            <dependency>
+                <groupId>io.modelcontextprotocol.sdk</groupId>
+                <artifactId>mcp-core</artifactId>
+                <version>1.0.0</version>
+            </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
