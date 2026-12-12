@@ -19,3 +19,8 @@ CVE-2026-47892
 # OSS fix in the 6.2 line. Not exploitable here: no XsltView / view rendering
 # at all (JSON APIs only). Revisit at Boot 4 migration.
 CVE-2026-47884
+# CVE-2026-59281: Spring Framework 6.2.x XSS via EscapedErrors (spring-web).
+# Same situation as above: fixed only in 7.0.9; no OSS fix in the 6.2 line.
+# Not exploitable here: no MVC view rendering / error views (JSON APIs only).
+# Revisit at Boot 4 migration.
+CVE-2026-59281

@@ -47,7 +47,10 @@
                  vulnerable jackson/netty/amqp-client/bcprov. Remove each pin once the
                  Boot/Cloud train manages a fixed version. Declared first so they win.
                  mcp-core pin (C3 CI fix, 2026-12-12): Spring AI 1.1.8 pulls mcp-core
-                 0.18.3 (CVE-2026-35568 HIGH); our code uses no MCP classes directly. -->
+                 0.18.3 (CVE-2026-35568 HIGH); our code uses no MCP classes directly.
+                 Dependabot triage (2026-12-12): amqp-client 5.37.0 (CVE-2026-106121/
+                 106122/106123) and log4j-bom 2.25.5 (CVE-2026-49844); Boot 3.5.16
+                 manages vulnerable versions of both. -->
             <dependency>
                 <groupId>io.modelcontextprotocol.sdk</groupId>
                 <artifactId>mcp-core</artifactId>
@@ -70,7 +73,14 @@
             <dependency>
                 <groupId>com.rabbitmq</groupId>
                 <artifactId>amqp-client</artifactId>
-                <version>5.34.0</version>
+                <version>5.37.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-bom</artifactId>
+                <version>2.25.5</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
