@@ -255,6 +255,17 @@ public class RuleBasedProfileParser {
                 }
                 continue;
             }
+            // Wrapped PDF lines continue the previous bullet (or header) instead of starting a new project.
+            if (header != null && !text.isEmpty() && Character.isLowerCase(text.codePointAt(0))) {
+                if (!bullets.isEmpty()) {
+                    int last = bullets.size() - 1;
+                    bullets.set(last, bullets.get(last) + " " + text);
+                } else {
+                    header = header + " " + text;
+                }
+                block.add(text);
+                continue;
+            }
             if (header != null) {
                 projects.add(project(header, block, bullets));
             }
@@ -286,7 +297,18 @@ public class RuleBasedProfileParser {
             if (lines.get(i).section() != Section.EDUCATION || !DEGREE.matcher(lines.get(i).text()).find()) {
                 continue;
             }
+            // Flattened lines ("B.E. in CSE, State University Graduated 2024") carry institution inline.
+            String degree = lines.get(i).text();
             String institution = null;
+            int comma = degree.indexOf(',');
+            if (comma > 0) {
+                String rest = degree.substring(comma + 1).strip()
+                        .replaceAll("(?i)\\b(Graduated|Passed|Batch of|Year)\\b", "")
+                        .replaceAll("[,\\s]*\\d{4}\\s*$", "")
+                        .replaceAll("\\s+", " ").strip();
+                degree = degree.substring(0, comma).strip();
+                institution = rest.isBlank() ? null : rest;
+            }
             List<Integer> years = new ArrayList<>();
             for (int j = Math.max(0, i - 1); j <= Math.min(lines.size() - 1, i + 2); j++) {
                 if (lines.get(j).section() != Section.EDUCATION) {
@@ -301,9 +323,10 @@ public class RuleBasedProfileParser {
                     years.add(Integer.valueOf(yearMatcher.group()));
                 }
             }
-            education.add(new Education(lines.get(i).text(), institution,
-                    years.isEmpty() ? null : years.get(0),
-                    years.size() < 2 ? null : years.get(1)));
+            // A single year on the line ("Graduated 2024") is the graduation year, not the start.
+            Integer startYear = years.size() == 1 ? null : years.isEmpty() ? null : years.get(0);
+            Integer endYear = years.isEmpty() ? null : years.size() == 1 ? years.get(0) : years.get(1);
+            education.add(new Education(degree, institution, startYear, endYear));
         }
         return education;
     }

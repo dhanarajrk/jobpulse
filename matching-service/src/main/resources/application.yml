@@ -33,13 +33,13 @@ ai:
   # All IDs verified live on the providers' /models lists. Unset keys or rate limits fall back deterministically.
   # NOTE: Gemini tool calls can fail (thought_signature not preserved via the OpenAI-compatible endpoint);
   # the chain then continues to Groq. Set GEMINI_SUPPORTS_TOOLS=false to skip Gemini entirely.
-  providers: ${AI_PROVIDERS:gemini,groq,groq-qwen,gemini-lite}
+  providers: ${MATCHING_AI_PROVIDERS:gemini,groq,groq-qwen,gemini-lite}
   endpoints:
     gemini:
       base-url: https://generativelanguage.googleapis.com/v1beta/openai
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.8-flash}
-      supports-tools: ${GEMINI_SUPPORTS_TOOLS:true}
+      supports-tools: ${GEMINI_SUPPORTS_TOOLS:false}
     groq:
       base-url: https://api.groq.com/openai/v1
       api-key: ${GROQ_API_KEY:}
@@ -54,7 +54,7 @@ ai:
       base-url: https://generativelanguage.googleapis.com/v1beta/openai
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_LITE_MODEL:gemini-3.5-flash-lite}
-      supports-tools: ${GEMINI_SUPPORTS_TOOLS:true}
+      supports-tools: ${GEMINI_SUPPORTS_TOOLS:false}
     cloudflare:
       base-url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:}/ai/v1
       api-key: ${CLOUDFLARE_API_TOKEN:}

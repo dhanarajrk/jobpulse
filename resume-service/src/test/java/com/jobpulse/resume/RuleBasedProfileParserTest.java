@@ -132,6 +132,36 @@ class RuleBasedProfileParserTest {
         assertThat(parse(raw)).isEqualTo(parse(raw));
     }
 
+    @Test
+    void joinsWrappedProjectLinesAndParsesTrainingAsExperience() {
+        Profile profile = parse("""
+                Skills
+                Java, Redis
+
+                Projects
+                ShopKart - Checkout platform
+                - Built checkout service that validates carts and records
+                answers, with Redis rate limiting and retries on failure
+                - Integrated payments for daily orders
+
+                Training and Experience
+                Java Intern, Acme
+                Jan 2024 - Jun 2024
+                - Shadowed senior engineers
+
+                Education
+                B.E. in Computer Science, State University of Mysuru Graduated 2024
+                """);
+
+        assertThat(profile.projects()).hasSize(1);
+        assertThat(profile.projects().get(0).bullets()).hasSize(2);
+        assertThat(profile.projects().get(0).bullets().get(0)).endsWith("on failure");
+        assertThat(profile.workHistory()).isNotEmpty();
+        assertThat(profile.education().get(0).degree()).isEqualTo("B.E. in Computer Science");
+        assertThat(profile.education().get(0).institution()).contains("State University");
+        assertThat(profile.education().get(0).endYear()).isEqualTo(2024);
+    }
+
     private Profile parse(String raw) {
         return parser.parse(piiStripper.strip(raw), contactExtractor.extract(raw));
     }

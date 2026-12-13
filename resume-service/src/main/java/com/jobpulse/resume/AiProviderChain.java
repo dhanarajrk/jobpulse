@@ -80,14 +80,17 @@ public class AiProviderChain {
                     return result;
                 } catch (InvalidAiResponseException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
+                    warnFailure(guard, e);
                     last = e;
                 } catch (CallNotPermittedException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
+                    warnFailure(guard, e);
                     coolDown(guard);
                     last = e;
                     break;
                 } catch (AiHttpException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
+                    warnFailure(guard, e);
                     if (e.status() == 429 || e.status() == TIMEOUT_STATUS) {
                         coolDown(guard);
                     }
@@ -95,6 +98,7 @@ public class AiProviderChain {
                     break;
                 } catch (ResourceAccessException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
+                    warnFailure(guard, e);
                     if (isTimeout(e)) {
                         coolDown(guard);
                     }
@@ -102,6 +106,7 @@ public class AiProviderChain {
                     break;
                 } catch (RuntimeException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
+                    warnFailure(guard, e);
                     last = e;
                     break;
                 }
@@ -156,6 +161,14 @@ public class AiProviderChain {
         }
         return guard.provider().isAvailable()
                 && guard.circuitBreaker().getState() != CircuitBreaker.State.OPEN;
+    }
+
+    // Failure detail is provider name + exception class/status only: provider messages can embed request data.
+    private void warnFailure(Guard guard, Exception e) {
+        String detail = e instanceof AiHttpException http ? "status=" + http.status()
+                : e instanceof InvalidAiResponseException invalid ? invalid.getMessage()
+                : e.getClass().getSimpleName();
+        log.warn("AI provider {} failed: {}", guard.provider().name(), detail);
     }
 
     private void coolDown(Guard guard) {

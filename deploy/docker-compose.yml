@@ -222,7 +222,7 @@ services:
       # unset keys/rate limits fall back to the rule-based parser. GROQ_MODEL and
       # GEMINI_MODEL here also set the same-named matching-service defaults.
       AI_ENABLED: ${AI_ENABLED:-false}
-      AI_PROVIDERS: ${AI_PROVIDERS:-gemini-lite,groq,gemini}
+      RESUME_AI_PROVIDERS: ${RESUME_AI_PROVIDERS:-gemini-lite,groq,gemini}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
       CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
@@ -314,12 +314,12 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       # Tailor agent (Phase 2): same AI provider env as resume-service, plus
       # per-provider tool-support flags (see matching-service application.yml).
-      # Chain (all model IDs live free-tier): gemini > groq > groq-qwen > gemini-lite;
-      # unset keys/rate limits fall back deterministically. GEMINI_SUPPORTS_TOOLS=true
-      # per chain priority, but Gemini tool calls may 400 (thought_signature not
-      # preserved via the OpenAI-compatible endpoint) — the chain then continues to Groq.
+      # Chain (all model IDs live free-tier): gemini > groq > groq-qwen > gemini-lite
+      # priority, but GEMINI_SUPPORTS_TOOLS defaults false: Gemini tool calls 400
+      # (thought_signature not preserved via the OpenAI-compatible endpoint), so the
+      # tailor chain effectively starts at Groq. Unset keys fall back deterministically.
       AI_ENABLED: ${AI_ENABLED:-false}
-      AI_PROVIDERS: ${AI_PROVIDERS:-gemini,groq,groq-qwen,gemini-lite}
+      MATCHING_AI_PROVIDERS: ${MATCHING_AI_PROVIDERS:-gemini,groq,groq-qwen,gemini-lite}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       GROQ_SUPPORTS_TOOLS: ${GROQ_SUPPORTS_TOOLS:-true}
@@ -334,7 +334,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       GEMINI_LITE_MODEL: ${GEMINI_LITE_MODEL:-gemini-3.5-flash-lite}
-      GEMINI_SUPPORTS_TOOLS: ${GEMINI_SUPPORTS_TOOLS:-true}
+      GEMINI_SUPPORTS_TOOLS: ${GEMINI_SUPPORTS_TOOLS:-false}
     depends_on:
       auth-service:
         condition: service_healthy

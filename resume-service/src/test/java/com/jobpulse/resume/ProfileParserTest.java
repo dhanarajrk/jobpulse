@@ -127,6 +127,17 @@ class ProfileParserTest {
         assertThat(profile.preferredLocations()).containsExactly("Pune");
     }
 
+    @Test
+    void systemPromptCarriesTheExactJsonShapeWithoutContact() {
+        stubProfile(AiTestFixtures.profile("AI Name"));
+
+        parser(chain(provider())).parse(RAW, contact());
+
+        String body = server.getAllServeEvents().get(0).getRequest().getBodyAsString();
+        assertThat(body).contains("techStack").contains("workHistory").contains("startYear")
+                .contains("preferredLocations").doesNotContain("\"contact\"");
+    }
+
     private void stubProfile(String content) {
         server.stubFor(post("/chat/completions")
                 .withHeader("Authorization", equalTo("Bearer test-key"))

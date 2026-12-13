@@ -71,9 +71,9 @@ ai:
   enabled: ${AI_ENABLED:false}
   # Priority: gemini-lite(gemini-3.5-flash-lite) > groq(gpt-oss-20b) > gemini(gemini-3.8-flash).
   # All IDs verified live on the providers' /models lists; unset keys or rate limits fall back to rule-based parsing.
-  providers: ${AI_PROVIDERS:gemini-lite,groq,gemini}
+  providers: ${RESUME_AI_PROVIDERS:gemini-lite,groq,gemini}
   chain-budget: 15s
-  provider-timeout: 8s
+  provider-timeout: 12s
   cooldown: 5m
   endpoints:
     gemini-lite:
