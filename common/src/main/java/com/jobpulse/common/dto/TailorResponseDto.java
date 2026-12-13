@@ -63,10 +63,17 @@ public record TailorResponseDto(
         }
     }
 
-    public record Project(String name, List<String> techStack, List<String> bullets) {
+    public record Project(String name, List<String> techStack, List<String> bullets, String dates,
+            List<String> links) {
         public Project {
             techStack = techStack == null ? List.of() : List.copyOf(techStack);
             bullets = bullets == null ? List.of() : List.copyOf(bullets);
+            dates = dates == null ? "" : dates;
+            links = links == null ? List.of() : List.copyOf(links);
+        }
+
+        public Project(String name, List<String> techStack, List<String> bullets) {
+            this(name, techStack, bullets, "", List.of());
         }
     }
 

@@ -57,8 +57,8 @@ public class TailorTools {
         if (job == null) {
             return "No job in request.";
         }
-        return "Title: " + safe(job.title()) + "\nDescription: " + truncate(safe(job.description()), 6000)
-                + "\nKeywords: " + keywords;
+        return "Title: " + safe(job.title()) + "\nDescription: " + truncate(safe(job.description()), 1800)
+                + "\nKeywords: " + keywords.stream().limit(25).toList();
     }
 
     @Tool(description = "Get the PII-free candidate profile with original bullets")
@@ -84,7 +84,7 @@ public class TailorTools {
                 .append(" bullets=").append(p.bullets()));
         profile.education().forEach(e -> sb.append("\nEducation: ").append(safe(e.degree())).append(" ")
                 .append(safe(e.institution())).append(" ").append(e.startYear()).append("-").append(e.endYear()));
-        return truncate(sb.toString(), 6000);
+        return truncate(sb.toString(), 3000);
     }
 
     @Tool(description = "Get the deterministic score breakdown with matched and missing skills")
@@ -93,7 +93,7 @@ public class TailorTools {
         if (!record("get_score_breakdown", breakdown == null ? "no breakdown" : "score=" + breakdown.score())) {
             return "Tool limit reached.";
         }
-        return breakdown == null ? "No score breakdown in request." : breakdown.toString();
+        return breakdown == null ? "No score breakdown in request." : truncate(breakdown.toString(), 1200);
     }
 
     @Tool(description = "Find where in the original resume there is evidence for a keyword, or none")
@@ -137,8 +137,10 @@ public class TailorTools {
         if (!record("check_keyword_match", "ats=" + result.atsMatchPercent())) {
             return "Tool limit reached.";
         }
-        return "atsMatchPercent=" + result.atsMatchPercent() + " covered=" + result.covered()
-                + " addable=" + result.addable() + " notInProfile=" + result.notInProfile();
+        return "atsMatchPercent=" + result.atsMatchPercent() + " covered="
+                + result.covered().stream().limit(20).toList() + " addable="
+                + result.addable().stream().limit(20).toList() + " notInProfile="
+                + result.notInProfile().stream().limit(20).toList();
     }
 
     static String safe(String value) {

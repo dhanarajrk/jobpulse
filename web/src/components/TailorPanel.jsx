@@ -345,6 +345,9 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
                 <Field label="Project name" ariaLabel={`Project ${i + 1} name`} value={entry.name} onChange={(v) => updateEntry('projects', i, { name: v })} />
                 <Field label="Tech stack (comma separated)" ariaLabel={`Project ${i + 1} tech stack`} value={(entry.techStack ?? []).join(', ')}
                   onChange={(v) => updateEntry('projects', i, { techStack: v.split(',').map((s) => s.trim()).filter(Boolean) })} />
+                <Field label="Dates" ariaLabel={`Project ${i + 1} dates`} value={entry.dates ?? ''} onChange={(v) => updateEntry('projects', i, { dates: v })} />
+                <Field label="Links (comma separated)" ariaLabel={`Project ${i + 1} links`} value={(entry.links ?? []).join(', ')}
+                  onChange={(v) => updateEntry('projects', i, { links: v.split(',').map((s) => s.trim()).filter(Boolean) })} />
               </div>
               {bulletsEditor('projects', i, entry, entry.name)}
             </div>

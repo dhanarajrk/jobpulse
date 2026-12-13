@@ -165,6 +165,35 @@ class TailorAgentServiceTest {
     }
 
     @Test
+    void initialPromptCarriesTitleOnlyNotEmbeddedRequestData() {
+        ScriptedModel model = new ScriptedModel();
+        model.replies.add(draftJson(6.0));
+        service(List.of(model)).tailor(request("Java role. Build Java services.", 60));
+
+        String user = model.users.get(0);
+        assertTrue(user.contains("Java Developer"), user);
+        assertFalse(user.contains("PROFILE_DATA") || user.contains("JOB_DATA") || user.contains("SCORE_DATA"), user);
+        assertTrue(user.length() < 400, "prompt stays small so free-tier TPM budget survives the tool loop: " + user);
+    }
+
+    @Test
+    void toolOutputsAreCappedForFreeTierBudgets() {
+        var longProfile = new com.jobpulse.common.dto.TailorProfileDto("Test User", "Java Developer", 24, false,
+                List.of(), List.of(), List.of(),
+                List.of(new com.jobpulse.common.dto.TailorProfileDto.ProjectEntry("Shop", List.of("Java"), "s",
+                        List.of("y".repeat(5000)))),
+                List.of(), "IN", "", List.of(), List.of());
+        var tools = new TailorTools(
+                new TailorRequestDto(longProfile, KeywordMatcherTest.job("x".repeat(5000)),
+                        new ScoreBreakdownDto(60, 0, 0, 0, 0, 0,
+                                List.of("z".repeat(200)), List.of())),
+                List.of("Java"), matcher);
+        assertTrue(tools.get_job_description().length() <= 1900, "JP description capped at 1800 chars");
+        assertTrue(tools.get_candidate_profile().length() <= 3100, "profile text capped at 3000 chars");
+        assertTrue(tools.get_score_breakdown().length() <= 1250, "score breakdown capped at 1200 chars");
+    }
+
+    @Test
     void springAiModelWithFakeChatModelReturnsContent() {
         org.springframework.ai.chat.model.ChatModel fake = new org.springframework.ai.chat.model.ChatModel() {
             @Override

@@ -105,7 +105,8 @@ final class RenderPlan {
         for (TailorResponseDto.Project p : r.projects()) {
             Entry entry = new Entry();
             entry.line = RenderText.joinNonBlank(
-                    List.of(plan.safe(p.name()), plan.joinCleaned(p.techStack())), " | ");
+                    List.of(plan.safe(p.name()), plan.joinCleaned(p.techStack()), plan.safe(p.dates()),
+                            plan.joinCleaned(p.links())), " | ");
             entry.bullets.addAll(plan.preparedBullets(p.bullets()));
             plan.projects.add(entry);
         }

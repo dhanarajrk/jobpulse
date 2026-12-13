@@ -110,6 +110,7 @@ describe('ResultsPage streaming', () => {
       </MemoryRouter>,
     )
     await screen.findByRole('heading', { name: 'Fresh jobs for you' })
+    expect(screen.getByRole('spinbutton', { name: /min score/i })).toHaveValue(0)
     const stream = instances[0]
     expect(stream).toBeInstanceOf(FakeEventSource)
 

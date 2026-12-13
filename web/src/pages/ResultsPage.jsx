@@ -97,7 +97,7 @@ export default function ResultsPage() {
     scope: 'country',
     remoteOnly: false,
     source: 'all',
-    minScore: 40,
+    minScore: 0,
     sort: 'score',
   })
   const [saveName, setSaveName] = useState('')

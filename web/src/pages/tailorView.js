@@ -35,7 +35,8 @@ export function atsPreview(resume) {
   if (projects.length) {
     lines.push('', 'PROJECTS')
     for (const entry of projects) {
-      lines.push([entry.name, (entry.techStack ?? []).filter(Boolean).join(', ')].filter(Boolean).join(' | '))
+      lines.push([entry.name, (entry.techStack ?? []).filter(Boolean).join(', '), entry.dates,
+        (entry.links ?? []).filter(Boolean).join(', ')].filter(Boolean).join(' | '))
       for (const bullet of (entry.bullets ?? []).filter(Boolean)) lines.push(`• ${bullet}`)
     }
   }

@@ -60,7 +60,8 @@ class ResumeRendererTest {
                                 List.of("Fixed production bugs in the billing module",
                                         "Reduced support tickets by 12% in one quarter"))),
                 List.of(new TailorResponseDto.Project("Shop", List.of("Java", "Spring Boot"),
-                                List.of("Built checkout service handling 200 orders per day")),
+                                List.of("Built checkout service handling 200 orders per day"),
+                                "Jan 2024 - Jun 2024", List.of("https://github.com/dhanaraj/shop")),
                         new TailorResponseDto.Project("Chat", List.of("WebSocket"),
                                 List.of("Built real-time chat for 300 concurrent users"))),
                 List.of(new TailorResponseDto.Education("B.Tech", "State University", 2018, 2022)));
@@ -142,6 +143,8 @@ class ResumeRendererTest {
 
         assertTrue(text.contains("Acme | Software Engineer | Jan 2022 - Jan 2024"),
                 "entry line Company | Title | Start - End:\n" + text);
+        assertTrue(text.contains("Jan 2024 - Jun 2024") && text.contains("github.com/dhanaraj/shop"),
+                "project line carries dates and links:\n" + text);
         assertTrue(text.contains("•"), "bullets use the bullet character:\n" + text);
         assertTrue(text.indexOf("Served 5000 users") < text.indexOf("Built REST APIs"),
                 "numbers-first bullet order:\n" + text);

@@ -33,10 +33,17 @@ public record TailorDraftJson(Double rating, List<String> strengths, List<String
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record DraftProject(String name, List<String> techStack, List<String> bullets) {
+    public record DraftProject(String name, List<String> techStack, List<String> bullets, String dates,
+            List<String> links) {
         public DraftProject {
             techStack = techStack == null ? List.of() : List.copyOf(techStack);
             bullets = bullets == null ? List.of() : List.copyOf(bullets);
+            dates = dates == null ? "" : dates;
+            links = links == null ? List.of() : List.copyOf(links);
+        }
+
+        public DraftProject(String name, List<String> techStack, List<String> bullets) {
+            this(name, techStack, bullets, "", List.of());
         }
     }
 

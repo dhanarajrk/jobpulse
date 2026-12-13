@@ -31,10 +31,17 @@ public record TailorProfileDto(
     public record Education(String degree, String institution, Integer startYear, Integer endYear) {
     }
 
-    public record ProjectEntry(String name, List<String> techStack, String summary, List<String> bullets) {
+    public record ProjectEntry(String name, List<String> techStack, String summary, List<String> bullets,
+            String dates, List<String> links) {
         public ProjectEntry {
             techStack = techStack == null ? List.of() : List.copyOf(techStack);
             bullets = bullets == null ? List.of() : List.copyOf(bullets);
+            dates = dates == null ? "" : dates;
+            links = links == null ? List.of() : List.copyOf(links);
+        }
+
+        public ProjectEntry(String name, List<String> techStack, String summary, List<String> bullets) {
+            this(name, techStack, summary, bullets, "", List.of());
         }
     }
 

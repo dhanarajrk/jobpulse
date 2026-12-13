@@ -9,6 +9,7 @@ import com.jobpulse.common.skills.SkillEntry;
 import com.jobpulse.common.skills.SkillMatcher;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +50,7 @@ public class TailorPostProcessor {
         TailorDraftJson.DraftResume resume = draft == null || draft.resume() == null
                 ? new TailorDraftJson.DraftResume("", "", List.of(), List.of(), List.of(), List.of())
                 : draft.resume();
+        Set<String> tokenSet = skillTokens(profile, keywords);
         List<TailorResponseDto.Experience> experience = new ArrayList<>();
         for (int i = 0; i < profile.workHistory().size(); i++) {
             var original = profile.workHistory().get(i);
@@ -59,6 +61,7 @@ public class TailorPostProcessor {
             if (bullets.isEmpty()) {
                 bullets = numericFirst(original.bullets());
             }
+            bullets = stripKeywordPipeSuffixes(bullets, tokenSet);
             experience.add(new TailorResponseDto.Experience(original.title(), original.company(), original.startDate(),
                     original.endDate(), bullets));
         }
@@ -72,11 +75,11 @@ public class TailorPostProcessor {
             if (bullets.isEmpty()) {
                 bullets = numericFirst(original.bullets());
             }
-            projects.add(new TailorResponseDto.Project(original.name(), original.techStack(), bullets));
+            bullets = stripKeywordPipeSuffixes(bullets, tokenSet);
+            projects.add(new TailorResponseDto.Project(original.name(), original.techStack(), bullets,
+                    original.dates(), original.links()));
         }
-        List<TailorResponseDto.Education> education = profile.education().stream()
-                .map(e -> new TailorResponseDto.Education(e.degree(), e.institution(), e.startYear(), e.endYear()))
-                .toList();
+        List<TailorResponseDto.Education> education = educationOf(profile);
         List<TailorResponseDto.SkillGroup> skills = cleanSkills(resume.skills(), profile, breakdown);
         String summary = resume.summary() == null || resume.summary().isBlank()
                 ? fallbackSummary(profile) : resume.summary().strip();
@@ -98,16 +101,16 @@ public class TailorPostProcessor {
 
     public TailorResponseDto fallback(TailorProfileDto profile, JobDto job, ScoreBreakdownDto breakdown,
             List<String> keywords) {
+        Set<String> tokenSet = skillTokens(profile, keywords);
         List<TailorResponseDto.Experience> experience = profile.workHistory().stream()
                 .map(w -> new TailorResponseDto.Experience(w.title(), w.company(), w.startDate(), w.endDate(),
-                        numericFirst(w.bullets())))
+                        stripKeywordPipeSuffixes(numericFirst(w.bullets()), tokenSet)))
                 .toList();
         List<TailorResponseDto.Project> projects = profile.projects().stream()
-                .map(p -> new TailorResponseDto.Project(p.name(), p.techStack(), numericFirst(p.bullets())))
+                .map(p -> new TailorResponseDto.Project(p.name(), p.techStack(),
+                        stripKeywordPipeSuffixes(numericFirst(p.bullets()), tokenSet), p.dates(), p.links()))
                 .toList();
-        List<TailorResponseDto.Education> education = profile.education().stream()
-                .map(e -> new TailorResponseDto.Education(e.degree(), e.institution(), e.startYear(), e.endYear()))
-                .toList();
+        List<TailorResponseDto.Education> education = educationOf(profile);
         TailorResponseDto.Resume cleaned = new TailorResponseDto.Resume("", fallbackSummary(profile),
                 fallbackSkills(profile, breakdown), experience, projects, education);
         return finalizeResume(cleaned, profile, job, breakdown, keywords, derivedStrengths(breakdown),
@@ -178,6 +181,80 @@ public class TailorPostProcessor {
             }
         }
         return numericFirst(cleaned).stream().limit(4).toList();
+    }
+
+    // Defensive cleanup: parsed bullets sometimes carry a trailing "| Skill, Skill" artifact segment
+    // (PDF text line joins). Strip it only when every token in the segment is a known skill/keyword.
+    static List<String> stripKeywordPipeSuffixes(List<String> bullets, Set<String> tokens) {
+        if (bullets == null || tokens == null || tokens.isEmpty()) {
+            return bullets == null ? List.of() : bullets;
+        }
+        return bullets.stream().map(b -> stripKeywordPipeSuffix(b, tokens)).toList();
+    }
+
+    static String stripKeywordPipeSuffix(String bullet, Set<String> tokens) {
+        if (bullet == null) {
+            return "";
+        }
+        int idx = bullet.lastIndexOf('|');
+        if (idx < 0) {
+            return bullet;
+        }
+        String tail = bullet.substring(idx + 1).strip();
+        if (tail.isEmpty()) {
+            return bullet.substring(0, idx).strip();
+        }
+        for (String segment : tail.split(",")) {
+            String seg = segment.strip().toLowerCase(Locale.ROOT);
+            if (seg.isEmpty()) {
+                continue;
+            }
+            if (!tokens.contains(seg)
+                    && !Arrays.stream(seg.split("\\s+")).allMatch(tokens::contains)) {
+                return bullet;
+            }
+        }
+        return bullet.substring(0, idx).strip();
+    }
+
+    private static Set<String> skillTokens(TailorProfileDto profile, List<String> keywords) {
+        Set<String> tokens = new HashSet<>();
+        profile.skills().forEach(s -> {
+            if (s.name() != null) {
+                tokens.add(s.name().strip().toLowerCase(Locale.ROOT));
+            }
+        });
+        if (keywords != null) {
+            keywords.forEach(k -> {
+                if (k != null) {
+                    tokens.add(k.strip().toLowerCase(Locale.ROOT));
+                }
+            });
+        }
+        return tokens;
+    }
+
+    private static List<TailorResponseDto.Education> educationOf(TailorProfileDto profile) {
+        return profile.education().stream()
+                .map(e -> new TailorResponseDto.Education(dedupeDegree(e.degree(), e.institution()),
+                        e.institution(), e.startYear(), e.endYear()))
+                .toList();
+    }
+
+    // Parsed degree strings sometimes repeat the full "degree | institution | years" line; cut at the
+    // institution so the renderer does not print it twice.
+    static String dedupeDegree(String degree, String institution) {
+        if (degree == null || institution == null || institution.isBlank()) {
+            return degree == null ? "" : degree;
+        }
+        int idx = degree.toLowerCase(Locale.ROOT).indexOf(institution.strip().toLowerCase(Locale.ROOT));
+        if (idx < 0) {
+            return degree;
+        }
+        if (idx == 0) {
+            return degree.strip().equalsIgnoreCase(institution.strip()) ? "" : degree;
+        }
+        return degree.substring(0, idx).replaceAll("[,|/\\-\\s]+$", "").strip();
     }
 
     static List<String> numericFirst(List<String> bullets) {
@@ -316,7 +393,8 @@ public class TailorPostProcessor {
                 .toList();
         List<TailorResponseDto.Project> projects = resume.projects().stream()
                 .map(p -> new TailorResponseDto.Project(p.name(), p.techStack(),
-                        p.bullets().stream().map(b -> capText(b, keywords, used)).filter(b -> !b.isBlank()).toList()))
+                        p.bullets().stream().map(b -> capText(b, keywords, used)).filter(b -> !b.isBlank()).toList(),
+                        p.dates(), p.links()))
                 .toList();
         List<TailorResponseDto.Education> education = resume.education();
         return new TailorResponseDto.Resume(headline, summary, skills, experience, projects, education);
