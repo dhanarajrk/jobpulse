@@ -32,6 +32,24 @@ describe('LoginPage', () => {
     expect(screen.getByRole('link', { name: 'privacy policy' })).toBeInTheDocument()
   })
 
+  it('dev mode shows no Google sign-in, only the dev account form', () => {
+    vi.stubEnv('VITE_DEV_LOGIN', 'true')
+    try {
+      render(
+        <MemoryRouter initialEntries={['/login']}>
+          <LoginPage />
+        </MemoryRouter>,
+      )
+      expect(screen.queryByRole('link', { name: 'Sign in with Google' })).toBeNull()
+      const email = screen.getByLabelText('Dev account email')
+      expect(email).toHaveValue('dev@example.com')
+      expect(email.closest('form').getAttribute('action')).toBe('/dev/login')
+      expect(screen.getByRole('button', { name: 'Continue with dev account' })).toBeInTheDocument()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('shows an explanation for an unverified-email error', () => {
     render(
       <MemoryRouter initialEntries={['/login?error=unverified-email']}>
