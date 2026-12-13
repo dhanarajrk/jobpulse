@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Scripted-model agent tests (spec 14): no real API. Covers clamping, honesty, loop limits, fallback, no-contact. */
@@ -207,5 +208,26 @@ class TailorAgentServiceTest {
         TailorTools tools = new TailorTools(request("Java role", 60), List.of("Java"), matcher);
         assertEquals("{\"ok\":true}",
                 new SpringAiTailorModel("fake", fake).complete("sys", "user", tools));
+    }
+
+    @Test
+    void groqJsonToolFailureIsRecoveredFromFailedGeneration() throws Exception {
+        // Live Groq emits the pseudo-tool call as 'JSON' uppercase (seen in matching logs 2026-12-13).
+        String generation = "{\"id\":\"x\",\"function\":{\"name\":\"JSON\","
+                + "\"arguments\":\"{\\\"ok\\\":true}\"}}";
+        String body = mapper.writeValueAsString(Map.of("error",
+                Map.of("code", "tool_use_failed", "failed_generation", generation)));
+        org.springframework.ai.chat.model.ChatModel fake = new org.springframework.ai.chat.model.ChatModel() {
+            @Override
+            public org.springframework.ai.chat.model.ChatResponse call(
+                    org.springframework.ai.chat.prompt.Prompt prompt) {
+                throw new RuntimeException("400 " + body);
+            }
+        };
+        TailorTools tools = new TailorTools(request("Java role", 60), List.of("Java"), matcher);
+        assertEquals("{\"ok\":true}",
+                new SpringAiTailorModel("fake", fake).complete("sys", "user", tools));
+        assertEquals(null, SpringAiTailorModel.extractJsonToolArguments(
+                new RuntimeException("500 something else")), "other errors stay null (rethrown upstream)");
     }
 }

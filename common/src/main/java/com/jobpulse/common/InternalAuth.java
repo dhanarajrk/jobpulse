@@ -22,17 +22,27 @@ public final class InternalAuth {
      * generating one when the caller has none (background/digest threads).
      */
     public static RestClient restClient(RestClient.Builder builder, String baseUrl) {
+        return restClient(builder, baseUrl, Duration.ofSeconds(8));
+    }
+
+    /** Same as {@link #restClient(RestClient.Builder, String)} with a custom read timeout (e.g. the 30 s tailor agent). */
+    public static RestClient restClient(RestClient.Builder builder, String baseUrl, Duration readTimeout) {
         return builder.baseUrl(baseUrl)
-                .requestFactory(timeoutFactory())
+                .requestFactory(timeoutFactory(readTimeout))
                 .requestInterceptor(propagateRequestId())
                 .build();
     }
 
     /** Connect 2 s / read 8 s: no outbound call may hang a request thread (spec 15). */
     public static SimpleClientHttpRequestFactory timeoutFactory() {
+        return timeoutFactory(Duration.ofSeconds(8));
+    }
+
+    /** Connect 2 s with the given read timeout: no outbound call may hang a request thread (spec 15). */
+    public static SimpleClientHttpRequestFactory timeoutFactory(Duration readTimeout) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
-        factory.setReadTimeout(Duration.ofSeconds(8));
+        factory.setReadTimeout(readTimeout);
         return factory;
     }
 

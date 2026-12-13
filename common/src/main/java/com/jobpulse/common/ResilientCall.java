@@ -34,6 +34,8 @@ public class ResilientCall {
     private final CircuitBreakerRegistry circuitBreakers;
     private final RetryRegistry retries;
     private final TimeLimiterRegistry timers;
+    private final Retry tailorRetry;
+    private final TimeLimiter tailorTimer;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     public ResilientCall() {
@@ -52,6 +54,17 @@ public class ResilientCall {
         TimeLimiterConfig timerConfig = TimeLimiterConfig.custom()
                 .timeoutDuration(Duration.ofSeconds(8))
                 .build();
+        // Tailor POST runs the matching agent's 30s budget: the default 8s timeout would 500 every
+        // slow run, and retries would bill the AI up to 3x. Dedicated instances: one attempt, 45s ceiling.
+        // (Built directly: registry named configs proved unreliable in this resilience4j version.)
+        this.tailorRetry = Retry.of("matching-tailor", RetryConfig.custom()
+                .maxAttempts(1)
+                .intervalFunction(IntervalFunction.ofExponentialBackoff(Duration.ofMillis(200), 2.0))
+                .retryOnException(TRANSIENT)
+                .build());
+        this.tailorTimer = TimeLimiter.of("matching-tailor", TimeLimiterConfig.custom()
+                .timeoutDuration(Duration.ofSeconds(45))
+                .build());
         this.circuitBreakers = CircuitBreakerRegistry.of(breakerConfig);
         this.retries = RetryRegistry.of(retryConfig);
         this.timers = TimeLimiterRegistry.of(timerConfig);
@@ -60,8 +73,9 @@ public class ResilientCall {
     /** Runs {@code supplier} under the timeout, retry and breaker registered as {@code name}. */
     public <T> T call(String name, Supplier<T> supplier) {
         CircuitBreaker breaker = circuitBreakers.circuitBreaker(name);
-        Retry retry = retries.retry(name);
-        TimeLimiter timer = timers.timeLimiter(name);
+        boolean tailor = "matching-tailor".equals(name);
+        Retry retry = tailor ? tailorRetry : retries.retry(name);
+        TimeLimiter timer = tailor ? tailorTimer : timers.timeLimiter(name);
         Supplier<T> timed = () -> {
             try {
                 return timer.executeFutureSupplier(() -> CompletableFuture.supplyAsync(supplier, executor));

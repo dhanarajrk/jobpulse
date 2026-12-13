@@ -1,7 +1,11 @@
 package com.jobpulse.matching;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -43,10 +47,15 @@ public class TailorAiConfig {
                 || !endpoint.supportsTools()) {
             return null;
         }
+        // Hard 3s connect / 12s read so one hung provider call cannot burn the agent's whole 30s budget.
+        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(12));
         OpenAiApi api = OpenAiApi.builder()
                 .baseUrl(endpoint.baseUrl().strip())
                 .apiKey(endpoint.apiKey().strip())
                 .completionsPath("/chat/completions")
+                .restClientBuilder(RestClient.builder().requestFactory(requestFactory))
                 .build();
         OpenAiChatModel chatModel = OpenAiChatModel.builder()
                 .openAiApi(api)

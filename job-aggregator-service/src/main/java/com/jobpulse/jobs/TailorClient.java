@@ -4,6 +4,7 @@ import com.jobpulse.common.InternalAuth;
 import com.jobpulse.common.ResilientCall;
 import com.jobpulse.common.dto.TailorRequestDto;
 import com.jobpulse.common.dto.TailorResponseDto;
+import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,12 +23,13 @@ public class TailorClient {
     public TailorClient(RestClient.Builder builder,
             @Value("${jobpulse.matching-base-url:http://matching-service:8083}") String baseUrl,
             @Value("${jobpulse.internal-key:${INTERNAL_API_KEY:}}") String internalKey) {
-        this.client = InternalAuth.restClient(builder, baseUrl);
+        // 45 s read: the matching agent budget is 30 s (pairs with ResilientCall 'matching-tailor' 45 s / no retry).
+        this.client = InternalAuth.restClient(builder, baseUrl, Duration.ofSeconds(45));
         this.internalKey = internalKey;
     }
 
     public TailorResponseDto tailor(UUID ownerId, TailorRequestDto request) {
-        TailorResponseDto response = resilient.call("matching-service", () -> client.post()
+        TailorResponseDto response = resilient.call("matching-tailor", () -> client.post()
                 .uri("/internal/tailor")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)

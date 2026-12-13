@@ -12,9 +12,10 @@ final class AiHttp {
     }
 
     static RestClient client(RestClient.Builder builder, String baseUrl, Duration timeout) {
+        // 3s connect so a hung endpoint fails fast; read timeout stays the configured provider timeout.
         HttpClient httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(timeout)
+                .connectTimeout(Duration.ofSeconds(3))
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(timeout);

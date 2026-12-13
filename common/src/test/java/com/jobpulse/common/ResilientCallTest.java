@@ -38,4 +38,27 @@ class ResilientCallTest {
         }));
         assertEquals(1, attempts.get());
     }
+
+    @Test
+    void matchingTailorIsNotRetried() {
+        AtomicInteger attempts = new AtomicInteger();
+        assertThrows(RuntimeException.class, () -> new ResilientCall().call("matching-tailor", () -> {
+            attempts.incrementAndGet();
+            throw new ResourceAccessException("down");
+        }));
+        assertEquals(1, attempts.get(), "tailor POST must never retry (would re-bill the AI run)");
+    }
+
+    @Test
+    void matchingTailorAllowsRunsLongerThanTheDefaultTimeout() {
+        String result = new ResilientCall().call("matching-tailor", () -> {
+            try {
+                Thread.sleep(9000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return "ok";
+        });
+        assertEquals("ok", result);
+    }
 }
