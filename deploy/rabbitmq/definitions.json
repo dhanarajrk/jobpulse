@@ -14,9 +14,9 @@
   "permissions": [
     {"user": "jobpulse_admin", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*"},
     {"user": "jobpulse_auth", "vhost": "/", "configure": "^jobfinder\\.events$", "write": "^jobfinder\\.events$", "read": "^$"},
-    {"user": "jobpulse_resume", "vhost": "/", "configure": "^(resume\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|resume\\.user-deleted(\\.dlq)?)$", "read": "^resume\\.user-deleted$"},
-    {"user": "jobpulse_notify", "vhost": "/", "configure": "^(notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?)$", "read": "^(notify\\.user-deleted|digest\\.requested|email\\.send)$"},
-    {"user": "jobpulse_aggregator", "vhost": "/", "configure": "^(aggregator\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|aggregator\\.user-deleted(\\.dlq)?)$", "read": "^aggregator\\.user-deleted$"}
+    {"user": "jobpulse_resume", "vhost": "/", "configure": "^(resume\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|resume\\.user-deleted(\\.dlq)?)$", "read": "^(resume\\.user-deleted|jobfinder\\.events)$"},
+    {"user": "jobpulse_notify", "vhost": "/", "configure": "^(notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?)$", "read": "^(notify\\.user-deleted|digest\\.requested|email\\.send|jobfinder\\.events)$"},
+    {"user": "jobpulse_aggregator", "vhost": "/", "configure": "^(aggregator\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|aggregator\\.user-deleted(\\.dlq)?)$", "read": "^(aggregator\\.user-deleted|jobfinder\\.events)$"}
   ],
   "exchanges": [
     {"name": "jobfinder.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
