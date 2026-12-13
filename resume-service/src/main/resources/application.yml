@@ -69,15 +69,22 @@ jobpulse:
 
 ai:
   enabled: ${AI_ENABLED:false}
-  providers: ${AI_PROVIDERS:groq,cloudflare,openrouter,gemini}
+  # Priority: gemini-lite(gemini-3.5-flash-lite) > groq(gpt-oss-20b) > gemini(gemini-3.8-flash).
+  # All IDs verified live on the providers' /models lists; unset keys or rate limits fall back to rule-based parsing.
+  providers: ${AI_PROVIDERS:gemini-lite,groq,gemini}
   chain-budget: 15s
   provider-timeout: 8s
   cooldown: 5m
   endpoints:
+    gemini-lite:
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_LITE_MODEL:gemini-3.5-flash-lite}
+      supports-tools: false
     groq:
       base-url: https://api.groq.com/openai/v1
       api-key: ${GROQ_API_KEY:}
-      model: ${GROQ_MODEL:}
+      model: ${GROQ_MODEL:openai/gpt-oss-20b}
       supports-tools: false
     cloudflare:
       base-url: https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID:}/ai/v1
@@ -92,7 +99,7 @@ ai:
     gemini:
       base-url: https://generativelanguage.googleapis.com/v1beta
       api-key: ${GEMINI_API_KEY:}
-      model: ${GEMINI_MODEL:}
+      model: ${GEMINI_MODEL:gemini-3.8-flash}
       supports-tools: false
 
 management:
