@@ -31,7 +31,7 @@ export default function SkillsEditor({ skills, onChange }) {
           placeholder="e.g. React"
           className="flex-1"
         />
-        <button type="button" onClick={add} className="glass-primary">
+        <button type="button" onClick={add} className="btn-primary">
           Add
         </button>
       </div>

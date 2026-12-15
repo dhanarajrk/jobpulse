@@ -158,7 +158,7 @@ export default function ProfilePage() {
             type="button"
             onClick={save}
             disabled={saving}
-            className="glass-primary disabled:opacity-50"
+            className="btn-secondary disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>
@@ -166,7 +166,7 @@ export default function ProfilePage() {
             type="button"
             onClick={findJobs}
             disabled={searching}
-            className="glass-primary disabled:opacity-50"
+            className="btn-primary disabled:opacity-50"
           >
             {searching ? 'Starting search…' : 'Find jobs'}
           </button>

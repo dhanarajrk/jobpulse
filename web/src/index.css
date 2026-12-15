@@ -20,13 +20,13 @@
   --color-card-foreground: #1e1b4b;
   --color-muted: rgba(255, 255, 255, 0.4);
   --color-muted-foreground: #4a4880;
-  --color-border: rgba(255, 255, 255, 0.55);
+  --color-border: rgba(255, 255, 255, 0.35);
   --color-ring: rgba(91, 79, 214, 0.7);
   --color-destructive: #b91c1c;
   --color-on-destructive: #fff;
   --glass-fill: rgba(255, 255, 255, 0.22);
-  --glass-border: rgba(255, 255, 255, 0.55);
-  --glass-shadow: 0 8px 32px rgba(60, 50, 140, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.35);
+  --glass-shadow: 0 8px 32px rgba(60, 50, 140, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --text-primary: #1e1b4b;
   --text-muted: #4a4880;
 }
@@ -116,7 +116,7 @@ body {
   width: min(1184px, calc(100% - 32px));
   margin: 12px auto;
   padding: 12px 24px;
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.55);
   box-shadow: var(--glass-shadow);
@@ -139,23 +139,23 @@ body {
 }
 
 .glass-nested {
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(91, 79, 214, 0.1);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.28);
   padding: 16px;
 }
 
 .glass-chip,
 .glass-surface-soft {
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.4);
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
 .glass-chip {
+  border: 1px solid rgba(91, 79, 214, 0.14);
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
   padding: 6px 12px;
   color: var(--text-primary);
   font-size: 13px;
@@ -163,7 +163,9 @@ body {
 }
 
 .glass-surface-soft {
+  border: 1px solid rgba(91, 79, 214, 0.14);
   border-radius: 12px;
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .glass-danger-surface {
@@ -180,43 +182,97 @@ body {
   color: #713f12;
 }
 
+.btn-primary,
 .glass-primary,
-.glass-secondary {
+.btn-secondary,
+.glass-secondary,
+.btn-add,
+.btn-danger-ghost {
   display: inline-flex;
-  min-height: 44px;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  padding: 0 16px;
+  gap: 8px;
   cursor: pointer;
   font-weight: 600;
 }
 
+.btn-primary,
 .glass-primary {
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  min-height: 44px;
+  border: 1px solid #5b4fd6;
+  border-radius: 12px;
   background: #5b4fd6;
+  padding: 0 16px;
   color: #fff;
   box-shadow: 0 8px 20px rgba(80, 70, 200, 0.35);
 }
 
+.btn-primary:hover:not(:disabled),
 .glass-primary:hover:not(:disabled) {
+  border-color: #4a3fc2;
   background: #4a3fc2;
 }
 
+.btn-secondary,
 .glass-secondary {
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.4);
+  min-height: 44px;
+  border: 1px solid rgba(91, 79, 214, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+  padding: 0 16px;
   color: #1e1b4b;
   box-shadow: 0 4px 16px rgba(60, 50, 140, 0.1);
 }
 
+.btn-secondary:hover:not(:disabled),
 .glass-secondary:hover:not(:disabled),
 .glass-nav-link:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.65);
 }
 
-.glass-primary:disabled,
-.glass-secondary:disabled {
+.btn-add {
+  min-height: 44px;
+  border: 1px dashed rgba(91, 79, 214, 0.4);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.35);
+  padding: 0 18px;
+  color: #4338ca;
+  font-size: 14px;
+}
+
+.btn-add:hover:not(:disabled) {
+  border-style: solid;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.btn-danger-ghost {
+  min-height: 36px;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.07);
+  padding: 0 12px;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.13);
+}
+
+.btn-danger-ghost:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.35);
+}
+
+.btn-danger-ghost-icon {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+:is(.btn-primary, .glass-primary, .btn-secondary, .glass-secondary, .btn-add, .btn-danger-ghost):disabled {
   cursor: not-allowed;
   opacity: 0.58;
   box-shadow: none;
@@ -229,7 +285,7 @@ body {
 }
 
 .glass-nav-link {
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(91, 79, 214, 0.14);
   background: rgba(255, 255, 255, 0.4);
   color: #1e1b4b;
   box-shadow: 0 4px 16px rgba(60, 50, 140, 0.1);
@@ -244,13 +300,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 select,
 textarea {
   min-height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(91, 79, 214, 0.16);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.45);
   padding: 0 16px;
   color: #1e1b4b;
   font-size: 16px;
-  box-shadow: inset 0 1px 2px rgba(60, 50, 140, 0.08);
+  box-shadow: inset 0 1px 2px rgba(60, 50, 140, 0.06);
 }
 
 textarea {
@@ -270,7 +326,13 @@ input[type="radio"] {
 
 button,
 a {
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+button:active:not(:disabled),
+a.glass-primary:active,
+a.btn-primary:active {
+  transform: translateY(1px);
 }
 
 button {
@@ -289,8 +351,9 @@ textarea:focus-visible {
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  border-color: rgba(91, 79, 214, 0.7);
-  box-shadow: 0 0 0 3px rgba(91, 79, 214, 0.2);
+  border-color: rgba(91, 79, 214, 0.6);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(91, 79, 214, 0.18);
 }
 
 button:disabled {
@@ -367,7 +430,7 @@ button:disabled {
 }
 
 .profile-plain-section {
-  border-top: 1px solid rgba(255, 255, 255, 0.65);
+  border-top: 1px solid rgba(91, 79, 214, 0.14);
   padding-top: 24px;
 }
 
@@ -477,7 +540,6 @@ button:disabled {
   .glass-header,
   .glass-card,
   .glass-surface,
-  .glass-nested,
   .glass-surface-soft {
     background: rgba(255, 255, 255, 0.7);
   }
@@ -487,7 +549,6 @@ button:disabled {
   .glass-header,
   .glass-card,
   .glass-surface,
-  .glass-nested,
   .glass-surface-soft,
   .glass-danger-surface,
   .glass-warning-surface {
@@ -513,5 +574,11 @@ button:disabled {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  button:active:not(:disabled),
+  a.glass-primary:active,
+  a.btn-primary:active {
+    transform: none;
   }
 }

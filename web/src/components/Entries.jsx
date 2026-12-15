@@ -1,3 +1,5 @@
+import { PlusIcon, TrashIcon } from './ActionIcons'
+
 function Field({ label, value, onChange, placeholder, type = 'text' }) {
   return (
     <label className="block text-sm">
@@ -31,9 +33,12 @@ function Entry({ children, onRemove }) {
   return (
     <li className="glass-nested space-y-3">
       {children}
-      <button type="button" onClick={onRemove} className="text-sm text-red-600 hover:underline">
-        Remove entry
-      </button>
+      <div className="flex justify-end">
+        <button type="button" onClick={onRemove} className="btn-danger-ghost">
+          <TrashIcon />
+          Remove entry
+        </button>
+      </div>
     </li>
   )
 }
@@ -72,8 +77,9 @@ export function WorkHistoryEditor({ entries, onChange }) {
         onClick={() =>
           onChange([...entries, { title: '', company: '', startDate: '', endDate: '', months: 0, bullets: [] }])
         }
-        className="glass-secondary text-sm"
+        className="btn-add"
       >
+        <PlusIcon />
         Add experience
       </button>
     </div>
@@ -107,8 +113,9 @@ export function ProjectsEditor({ entries, onChange }) {
       <button
         type="button"
         onClick={() => onChange([...entries, { name: '', techStack: [], summary: '', bullets: [] }])}
-        className="glass-secondary text-sm"
+        className="btn-add"
       >
+        <PlusIcon />
         Add project
       </button>
     </div>
@@ -152,8 +159,9 @@ export function EducationEditor({ entries, onChange }) {
       <button
         type="button"
         onClick={() => onChange([...entries, { degree: '', institution: '', startYear: null, endYear: null }])}
-        className="glass-secondary text-sm"
+        className="btn-add"
       >
+        <PlusIcon />
         Add education
       </button>
     </div>

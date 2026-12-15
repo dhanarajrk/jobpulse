@@ -1,3 +1,5 @@
+import { PlusIcon, TrashIcon } from './ActionIcons'
+
 function TextField({ label, value, onChange, type = 'text' }) {
   return (
     <label className="block text-sm">
@@ -56,18 +58,20 @@ export default function ContactFields({ fullName, contact, onName, onContact }) 
             />
             <button
               type="button"
+              aria-label="Remove link"
               onClick={() => update({ links: links.filter((_, i) => i !== index) })}
-              className="self-end pb-2 text-sm text-red-600 hover:underline"
+              className="btn-danger-ghost btn-danger-ghost-icon self-end"
             >
-              Remove
+              <TrashIcon />
             </button>
           </div>
         ))}
         <button
           type="button"
           onClick={() => update({ links: [...links, { label: '', url: '' }] })}
-          className="glass-secondary text-sm"
+          className="btn-add"
         >
+          <PlusIcon />
           Add link
         </button>
       </div>

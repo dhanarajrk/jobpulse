@@ -22,7 +22,7 @@ export default function StringChips({ label, values, onChange, placeholder }) {
           placeholder={placeholder}
           className="flex-1"
         />
-        <button type="button" onClick={add} className="glass-primary">
+        <button type="button" onClick={add} className="btn-primary">
           Add
         </button>
       </div>
