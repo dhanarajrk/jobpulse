@@ -26,7 +26,7 @@
 | On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
 | Background | `#DFE7F5` | `--color-background` |
 | Foreground | `#0C4A6E` | `--color-foreground` |
-| Card | `rgba(255,255,255,0.16)` | `--color-card` |
+| Card | `rgba(255,255,255,0.28)` | `--color-card` |
 | Card Foreground | `#0C4A6E` | `--color-card-foreground` |
 | Muted | `#E7EFF5` | `--color-muted` |
 | Muted Foreground | `#475569` | `--color-muted-foreground` |
@@ -62,9 +62,9 @@
 | Token | Value | Usage |
 |-------|-------|-------|
 | `--glass-blur` | `24px` | Main panels; navigation uses 28px |
-| `--glass-fill` | `rgba(255,255,255,0.16)` | Main panels and cards |
+| `--glass-fill` | `rgba(255,255,255,0.28)` | Main panels and cards |
 | `--glass-border` | `rgba(255,255,255,0.78)` | Pearlescent glass edge |
-| `--glass-shadow` | `0 28px 76px rgba(67,89,177,0.14), 0 10px 28px rgba(220,117,192,0.12), inset cyan/pink highlights` | Layering and refractive depth |
+| `--glass-shadow` | `0 28px 76px rgba(67,89,177,0.06), 0 10px 28px rgba(220,117,192,0.05), softer cyan/pink highlights` | Layering and refractive depth |
 
 Use blur on glass surfaces and keep muted labels dark enough for contrast. The app intentionally retains its full glass treatment even when reduced transparency is requested; browsers without `backdrop-filter` use a semi-transparent tinted fill and refractive rim without blur.
 
@@ -98,13 +98,13 @@ Use `.glass-primary` for the main action. Keep its blue background opaque enough
 .glass-surface {
   border: 1px solid transparent;
   border-radius: 28px 34px 30px 32px;
-  background: radial-gradient(120% 140% at 4% 0%, rgba(255,255,255,0.42), transparent 50%) padding-box,
-    linear-gradient(135deg, rgba(138,196,255,0.14), rgba(255,255,255,0.16), rgba(255,207,231,0.14)) padding-box,
-    linear-gradient(135deg, #fff, #7bceff, #b7a0ff, #ffa7dc) border-box;
-  box-shadow: 0 28px 76px rgba(67,89,177,0.14), 0 10px 28px rgba(220,117,192,0.12),
-    inset 0 1px 0 rgba(255,255,255,0.96), inset 1px 0 0 rgba(127,202,255,0.46),
-    inset -1px -1px 0 rgba(242,154,218,0.42);
-  backdrop-filter: blur(24px) saturate(190%);
+  background: radial-gradient(120% 140% at 4% 0%, rgba(255,255,255,0.46), transparent 50%) padding-box,
+    linear-gradient(135deg, rgba(138,196,255,0.07), rgba(255,255,255,0.28), rgba(255,207,231,0.07)) padding-box,
+    linear-gradient(135deg, #fff, rgba(123,206,255,0.46), rgba(183,160,255,0.32), rgba(255,167,220,0.52)) border-box;
+  box-shadow: 0 28px 76px rgba(67,89,177,0.06), 0 10px 28px rgba(220,117,192,0.05),
+    inset 0 1px 0 rgba(255,255,255,0.96), inset 1px 0 0 rgba(127,202,255,0.2),
+    inset -1px -1px 0 rgba(242,154,218,0.18);
+  backdrop-filter: blur(24px) saturate(135%);
 }
 ```
 
@@ -157,7 +157,7 @@ Keep form controls readable and nearly opaque even when surrounding panels are g
 
 **Best For:** Job search onboarding and data-entry flows where the glass is a surface treatment, not a substitute for hierarchy
 
-**Key Effects:** 24px blur on content panels and 28px on navigation, a 16%-opacity tinted card base, cyan-violet-pink refractive edges, bright inner highlights, and colored soft shadows. Keep inputs mostly opaque and content separate from decorative highlights. The app retains full blur even when `prefers-reduced-transparency` is set; only browsers without `backdrop-filter` use the semi-transparent no-blur fallback.
+**Key Effects:** 24px blur on content panels and 28px on navigation, a 28%-opacity white card base, softly tinted cyan-violet-pink edges, gentle inner highlights, and low-contrast colored shadows. Cards use 135% saturation to blend with the pastel mesh. Keep inputs mostly opaque and content separate from decorative highlights. The app retains full blur even when `prefers-reduced-transparency` is set; only browsers without `backdrop-filter` use the semi-transparent no-blur fallback.
 
 **Font:** Platform system UI (`-apple-system`, SF where available, Segoe UI on Windows); no remote font download.
 
