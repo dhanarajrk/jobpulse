@@ -29,7 +29,7 @@ function BulletsField({ bullets, onChange }) {
 
 function Entry({ children, onRemove }) {
   return (
-    <li className="space-y-3 rounded border border-slate-200 bg-slate-50 p-4">
+    <li className="glass-surface-soft space-y-3 rounded-xl p-4">
       {children}
       <button type="button" onClick={onRemove} className="text-sm text-red-600 hover:underline">
         Remove entry

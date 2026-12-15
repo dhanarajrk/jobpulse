@@ -41,17 +41,17 @@ export default function SavedSearchesPage() {
     })
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
+    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="text-2xl font-semibold">Saved searches</h1>
 
       {error && (
-        <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">
+        <p role="alert" className="glass-danger-surface rounded-xl p-3 text-red-800">
           {error}
         </p>
       )}
 
       {items.length === 0 && !error && (
-        <p className="rounded border border-slate-200 bg-white p-6 text-slate-600">
+        <p className="glass-surface rounded-2xl p-5 text-slate-700 sm:p-6">
           No saved searches yet. Run a search and choose “Save this search” to get a daily digest of new jobs.
         </p>
       )}
@@ -60,7 +60,7 @@ export default function SavedSearchesPage() {
         {items.map((search) => (
           <li
             key={search.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="glass-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
           >
             <div>
               <p className="font-medium">{search.name}</p>
@@ -74,7 +74,7 @@ export default function SavedSearchesPage() {
                 type="button"
                 onClick={() => toggle(search)}
                 disabled={busyId === search.id}
-                className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                className="glass-surface-soft min-h-11 rounded-xl px-3 py-2 text-sm text-slate-700 disabled:opacity-50"
               >
                 {search.digestEnabled ? 'Pause' : 'Resume'}
               </button>
@@ -82,7 +82,7 @@ export default function SavedSearchesPage() {
                 type="button"
                 onClick={() => remove(search)}
                 disabled={busyId === search.id}
-                className="rounded border border-red-200 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                className="glass-danger-surface min-h-11 rounded-xl px-3 py-2 text-sm text-red-800 disabled:opacity-50"
               >
                 Delete
               </button>

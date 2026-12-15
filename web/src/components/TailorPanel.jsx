@@ -210,7 +210,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
 
   if (contactProfile) {
     return (
-      <section className="space-y-4 rounded-xl border border-amber-200 bg-amber-50 p-5" aria-label="Contact details needed">
+      <section className="glass-warning-surface space-y-4 rounded-2xl p-5" aria-label="Contact details needed">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-semibold">Add your contact details first</h3>
           <button type="button" onClick={onClose} className="text-sm text-slate-600 hover:underline">Close</button>
@@ -219,12 +219,12 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
           Your downloaded resume needs a name and email. They appear only in the file you download — never sent to AI.
         </p>
         <ContactFields fullName={contactName} contact={contact} onName={setContactName} onContact={setContact} />
-        {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="glass-danger-surface rounded-xl p-3 text-sm text-red-800">{error}</p>}
         <button
           type="button"
           onClick={saveContactAndTailor}
           disabled={saving || loading}
-          className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
+          className="glass-primary disabled:opacity-50"
         >
           Save contact details and tailor
         </button>
@@ -234,15 +234,15 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
 
   if (!result) {
     return (
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Tailor panel">
+      <section className="glass-surface space-y-3 rounded-2xl p-5" aria-label="Tailor panel">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-semibold">Tailored resume</h3>
           <button type="button" onClick={onClose} className="text-sm text-slate-600 hover:underline">Close</button>
         </div>
         {error ? (
           <>
-            <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>
-            <button type="button" onClick={start} className="rounded bg-slate-800 px-4 py-2 text-white">Try again</button>
+            <p role="alert" className="glass-danger-surface rounded-xl p-3 text-red-800">{error}</p>
+            <button type="button" onClick={start} className="glass-primary">Try again</button>
           </>
         ) : (
           <div role="status" className="text-slate-600">
@@ -278,7 +278,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
   )
 
   return (
-    <section className="space-y-5 rounded-xl border border-slate-300 bg-white p-5 shadow-sm" aria-label="Tailor panel">
+    <section className="glass-surface space-y-5 rounded-2xl p-5" aria-label="Tailor panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">Tailored resume</h3>
         <button type="button" onClick={onClose} className="text-sm text-slate-600 hover:underline">Close</button>
@@ -288,10 +288,10 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
         <p className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">basic version (AI unavailable)</p>
       )}
       {result.model && <p className="text-sm text-slate-600">Tailored by {result.model}</p>}
-      {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>}
+      {error && <p role="alert" className="glass-danger-surface rounded-xl p-3 text-red-800">{error}</p>}
       {loading && <p role="status" className="text-sm text-slate-600">Regenerating…</p>}
 
-      <div className="rounded border border-slate-200 bg-slate-50 p-3">
+      <div className="glass-surface-soft rounded-xl p-3">
         <h4 className="mb-2 text-sm font-medium text-slate-700">Before and after tailoring</h4>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -361,7 +361,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
         <div className="space-y-3">
           <h5 className="text-sm font-medium text-slate-700">Experience</h5>
           {(draft.experience ?? []).map((entry, i) => (
-            <div key={i} className="space-y-2 rounded border border-slate-200 bg-slate-50 p-3">
+            <div key={i} className="glass-surface-soft space-y-2 rounded-xl p-3">
               <div className="grid gap-2 sm:grid-cols-2">
                 <Field label="Title" ariaLabel={`Experience ${i + 1} title`} value={entry.title} onChange={(v) => updateEntry('experience', i, { title: v })} />
                 <Field label="Company" ariaLabel={`Experience ${i + 1} company`} value={entry.company} onChange={(v) => updateEntry('experience', i, { company: v })} />
@@ -376,7 +376,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
         <div className="space-y-3">
           <h5 className="text-sm font-medium text-slate-700">Projects</h5>
           {(draft.projects ?? []).map((entry, i) => (
-            <div key={i} className="space-y-2 rounded border border-slate-200 bg-slate-50 p-3">
+            <div key={i} className="glass-surface-soft space-y-2 rounded-xl p-3">
               <div className="grid gap-2 sm:grid-cols-2">
                 <Field label="Project name" ariaLabel={`Project ${i + 1} name`} value={entry.name} onChange={(v) => updateEntry('projects', i, { name: v })} />
                 <Field label="Tech stack (comma separated)" ariaLabel={`Project ${i + 1} tech stack`} value={(entry.techStack ?? []).join(', ')}
@@ -393,7 +393,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
         <div className="space-y-3">
           <h5 className="text-sm font-medium text-slate-700">Education</h5>
           {(draft.education ?? []).map((entry, i) => (
-            <div key={i} className="grid gap-2 rounded border border-slate-200 bg-slate-50 p-3 sm:grid-cols-4">
+            <div key={i} className="glass-surface-soft grid gap-2 rounded-xl p-3 sm:grid-cols-4">
               <Field label="Degree" ariaLabel={`Education ${i + 1} degree`} value={entry.degree} onChange={(v) => updateEntry('education', i, { degree: v })} />
               <Field label="Institution" ariaLabel={`Education ${i + 1} institution`} value={entry.institution} onChange={(v) => updateEntry('education', i, { institution: v })} />
               <Field label="Start year" ariaLabel={`Education ${i + 1} start year`} type="number" value={entry.startYear}
@@ -405,17 +405,17 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={saveEdits} disabled={saving || loading} className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50">
+          <button type="button" onClick={saveEdits} disabled={saving || loading} className="glass-primary disabled:opacity-50">
             {saving ? 'Saving…' : 'Save edits'}
           </button>
           {saved && <span className="text-sm text-green-700">Saved</span>}
-          <button type="button" onClick={() => download('pdf')} disabled={saving || loading} className="rounded bg-green-700 px-4 py-2 text-white disabled:opacity-50">
+          <button type="button" onClick={() => download('pdf')} disabled={saving || loading} className="glass-primary disabled:opacity-50">
             Download PDF
           </button>
-          <button type="button" onClick={() => download('docx')} disabled={saving || loading} className="rounded border border-slate-300 px-4 py-2 disabled:opacity-50">
+          <button type="button" onClick={() => download('docx')} disabled={saving || loading} className="glass-surface-soft min-h-11 rounded-xl px-4 py-2 disabled:opacity-50">
             Download .docx
           </button>
-          <button type="button" onClick={() => runTailor(true)} disabled={loading} className="rounded border border-slate-300 px-4 py-2 disabled:opacity-50">
+          <button type="button" onClick={() => runTailor(true)} disabled={loading} className="glass-surface-soft min-h-11 rounded-xl px-4 py-2 disabled:opacity-50">
             Regenerate
           </button>
         </div>
@@ -423,7 +423,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
 
       <div>
         <h4 className="mb-1 text-sm font-medium text-slate-700">How an ATS reads it</h4>
-        <pre className="whitespace-pre-wrap rounded border border-slate-200 bg-slate-50 p-3 text-sm">{atsPreview(draft)}</pre>
+        <pre className="glass-surface-soft whitespace-pre-wrap rounded-xl p-3 text-sm">{atsPreview(draft)}</pre>
       </div>
 
       <div>

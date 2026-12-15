@@ -22,7 +22,7 @@ export default function StringChips({ label, values, onChange, placeholder }) {
           placeholder={placeholder}
           className="flex-1 rounded border border-slate-300 px-3 py-2"
         />
-        <button type="button" onClick={add} className="rounded bg-slate-800 px-4 py-2 text-white">
+        <button type="button" onClick={add} className="glass-primary">
           Add
         </button>
       </div>
@@ -30,7 +30,7 @@ export default function StringChips({ label, values, onChange, placeholder }) {
         {values.map((item) => (
           <li
             key={item}
-            className="flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-2"
+            className="glass-surface-soft flex items-center gap-1 rounded-full py-1 pl-3 pr-2"
           >
             <span>{item}</span>
             <button

@@ -86,7 +86,7 @@ export default function UploadPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="upload-title" className="rounded-2xl border border-sky-100 bg-white p-5 sm:p-8">
+      <section aria-labelledby="upload-title" className="glass-surface rounded-2xl p-5 sm:p-8">
         <p className="text-sm font-semibold text-sky-700">STEP 1 OF 3</p>
         <h2 id="upload-title" className="mt-2 text-2xl font-semibold tracking-tight text-sky-950">
           Start with your resume
@@ -159,7 +159,7 @@ export default function UploadPage() {
         )}
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-800">
+          <p role="alert" className="glass-danger-surface mt-4 rounded-xl p-3 text-sm leading-5 text-red-800">
             {error}
           </p>
         )}

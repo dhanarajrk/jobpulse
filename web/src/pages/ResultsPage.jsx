@@ -24,7 +24,7 @@ function ScoreRing({ score }) {
 
 function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }) {
   return (
-    <article className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <article className="glass-surface flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:gap-4 sm:p-5">
       <ScoreRing score={job.score} />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -71,7 +71,7 @@ function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }
               href={job.applyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded bg-slate-800 px-3 py-1.5 text-sm text-white"
+              className="glass-primary text-sm"
             >
               Apply
             </a>
@@ -83,7 +83,7 @@ function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }
               type="button"
               onClick={() => onTailor(job)}
               disabled={tailorDisabled}
-              className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-50"
+              className="glass-surface-soft min-h-11 rounded-xl px-3 py-2 text-sm text-slate-700 disabled:opacity-50"
             >
               Tailor resume for this job
             </button>
@@ -259,26 +259,26 @@ export default function ResultsPage() {
     (view.freshnessDays !== String(search.maxAgeDays ?? 7) || view.scope !== (search.scope ?? 'country'))
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-8">
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Fresh jobs for you</h1>
         <button
           type="button"
           onClick={() => refresh()}
           disabled={!search}
-          className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
+          className="glass-primary disabled:opacity-50"
         >
           Refresh
         </button>
       </header>
 
       {error && (
-        <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">
+        <p role="alert" className="glass-danger-surface rounded-xl p-3 text-red-800">
           {error}
         </p>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="glass-surface rounded-2xl p-4 sm:p-5">
         {saved ? (
           <p className="text-sm text-green-700">
             Saved. Manage it on the{' '}
@@ -305,7 +305,7 @@ export default function ResultsPage() {
             <button
               type="submit"
               disabled={!search || saving || !saveName.trim()}
-              className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
+              className="glass-primary disabled:opacity-50"
             >
               Save this search
             </button>
@@ -338,7 +338,7 @@ export default function ResultsPage() {
         })}
       </div>
 
-      <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-6">
+      <section className="glass-surface grid gap-3 rounded-2xl p-4 sm:grid-cols-6 sm:p-5">
         <label className="text-sm">
           <span className="mb-1 block font-medium text-slate-700">Freshness</span>
           <select value={view.freshnessDays} onChange={(e) => set({ freshnessDays: e.target.value })} className="w-full rounded border border-slate-300 px-2 py-1.5">
@@ -385,7 +385,7 @@ export default function ResultsPage() {
             <button
               type="button"
               onClick={() => refresh(true)}
-              className="rounded bg-slate-800 px-4 py-2 text-sm text-white"
+              className="glass-primary text-sm"
             >
               Search
             </button>
@@ -397,7 +397,7 @@ export default function ResultsPage() {
       </section>
 
       {links.length > 0 && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="glass-surface rounded-2xl p-4 sm:p-5">
           <h2 className="mb-2 font-semibold">Search on portals</h2>
           <ul className="flex flex-wrap gap-2">
             {links.map((link) => (
@@ -435,7 +435,7 @@ export default function ResultsPage() {
           </div>
         ))}
         {finished && visible.length === 0 && (
-          <p className="rounded border border-slate-200 bg-white p-6 text-center text-slate-600">
+          <p className="glass-surface rounded-2xl p-6 text-center text-slate-700">
             No jobs match right now. Try a lower minimum score, a wider freshness window, or Refresh —
             new jobs appear here all the time.
           </p>

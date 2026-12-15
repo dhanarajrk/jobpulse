@@ -16,38 +16,34 @@
 
 ### Color Palette
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
+| Role | Value | CSS Variable |
+|------|-------|--------------|
 | Primary | `#0369A1` | `--color-primary` |
 | On Primary | `#FFFFFF` | `--color-on-primary` |
 | Secondary | `#0EA5E9` | `--color-secondary` |
 | On Secondary | `#0F172A` | `--color-on-secondary` |
-| Accent/CTA | `#16A34A` | `--color-accent` |
-| On Accent/CTA | `#000000` | `--color-on-accent` |
-| Background | `#F0F9FF` | `--color-background` |
+| Accent/CTA | `#0369A1` | `--color-accent` |
+| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
+| Background | `#EEF5FF` | `--color-background` |
 | Foreground | `#0C4A6E` | `--color-foreground` |
-| Card | `#FFFFFF` | `--color-card` |
+| Card | `rgba(255,255,255,0.68)` | `--color-card` |
 | Card Foreground | `#0C4A6E` | `--color-card-foreground` |
 | Muted | `#E7EFF5` | `--color-muted` |
 | Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `#BAE6FD` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
+| Border | `rgba(255,255,255,0.88)` | `--color-border` |
+| Destructive | `#B91C1C` | `--color-destructive` |
 | On Destructive | `#FFFFFF` | `--color-on-destructive` |
 | Ring | `#0369A1` | `--color-ring` |
 
-**Color Notes:** Professional blue + success green [Accent adjusted from #22C55E]
+**Color Notes:** Light glassmorphism theme: blue actions, cool blue/lilac ambient background, and high-opacity white surfaces. Green is reserved for success.
 
 ### Typography
 
-- **Heading Font:** Plus Jakarta Sans
-- **Body Font:** Plus Jakarta Sans
-- **Mood:** friendly, modern, saas, clean, approachable, professional
-- **Google Fonts:** [Plus Jakarta Sans + Plus Jakarta Sans](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap)
-
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
-```
+- **Heading Font:** Platform system UI
+- **Body Font:** Platform system UI
+- **Stack:** `-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif`
+- **Mood:** familiar, clean, modern, readable
+- **Loading:** No remote font request; SF is used where available on Apple platforms, with Segoe UI on Windows.
 
 ### Spacing Variables
 
@@ -61,14 +57,16 @@
 | `--space-2xl` | `48px` / `3rem` | Section margins |
 | `--space-3xl` | `64px` / `4rem` | Hero padding |
 
-### Shadow Depths
+### Glass and Depth Tokens
 
-| Level | Value | Usage |
+| Token | Value | Usage |
 |-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+| `--glass-blur` | `18px` | Main surfaces and navigation |
+| `--glass-fill` | `rgba(255,255,255,0.68)` | Main panels and cards |
+| `--glass-border` | `rgba(255,255,255,0.88)` | Soft glass edge |
+| `--glass-shadow` | `0 16px 42px rgba(28,57,91,0.1), inset 0 1px 0 rgba(255,255,255,0.8)` | Layer separation |
+
+Keep blur on key surfaces only. Use a high-opacity fallback when backdrop filters are unsupported or reduced transparency is requested.
 
 ---
 
@@ -76,71 +74,56 @@
 
 ### Buttons
 
+Use `.glass-primary` for the main action. Keep its blue background opaque enough for white text; provide a visible keyboard outline and do not move controls on hover. Buttons and form controls have a 44px minimum hit area. Secondary actions stay translucent with a clear border.
+
 ```css
-/* Primary Button */
-.btn-primary {
-  background: #16A34A;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
+.glass-primary {
+  min-height: 44px;
+  background: #0369A1;
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 10px 16px;
   font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
 }
 
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #0369A1;
-  border: 2px solid #0369A1;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
+.glass-primary:focus-visible {
+  outline: 2px solid #0369A1;
+  outline-offset: 2px;
 }
 ```
 
 ### Cards
 
 ```css
-.card {
-  background: #F0F9FF;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+.glass-surface {
+  border: 1px solid rgba(255,255,255,0.88);
+  background: rgba(255,255,255,0.68);
+  box-shadow: 0 16px 42px rgba(28,57,91,0.1), inset 0 1px 0 rgba(255,255,255,0.8);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
 }
 ```
+
+Use the softer `.glass-surface-soft` for nested content, not for long text over a busy background. Keep body text dark and verify at least 4.5:1 contrast on the composited surface. Respect reduced-transparency settings and include an opaque fallback.
 
 ### Inputs
 
 ```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+input, select, textarea {
+  background: rgba(255,255,255,0.84);
+  color: #0F172A;
+  border: 1px solid rgba(71,85,105,0.32);
+  border-radius: 12px;
   font-size: 16px;
-  transition: border-color 200ms ease;
 }
 
-.input:focus {
-  border-color: #0369A1;
-  outline: none;
-  box-shadow: 0 0 0 3px #0369A120;
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #0369A1;
+  outline-offset: 2px;
 }
 ```
+
+Keep form controls readable and nearly opaque even when surrounding panels are glass.
 
 ### Modals
 
@@ -164,13 +147,17 @@
 
 ## Style Guidelines
 
-**Style:** Flat Design
+**Style:** Glassmorphism (verified active style match: translucent layered surfaces with 10–20px blur and subtle edges)
 
-**Keywords:** 2D, minimalist, bold colors, no shadows, clean lines, simple shapes, typography-focused, modern, icon-heavy
+**Keywords:** light Apple-inspired UI, frosted white panels, soft blue/lilac ambient background, restrained depth, readable content-first layout
 
-**Best For:** Web apps, mobile apps, cross-platform, startup MVPs, user-friendly, SaaS, dashboards, corporate
+**Best For:** Job search onboarding and data-entry flows where the glass is a surface treatment, not a substitute for hierarchy
 
-**Key Effects:** No gradients/shadows, simple hover (color/opacity shift), fast loading, clean transitions (150-200ms ease), minimal icons
+**Key Effects:** 18px backdrop blur on key panels, 68%-opacity white card fill, delicate white edge and soft shadow. Keep inputs mostly opaque. Use high-opacity fallbacks for unsupported/reduced transparency and honor reduced-motion preferences. Do not put small text over busy, transparent backdrops.
+
+**Font:** Platform system UI (`-apple-system`, SF where available, Segoe UI on Windows); no remote font download.
+
+**Contrast:** Normal text must remain at least 4.5:1 on the composited surface; keyboard focus must stay visible.
 
 ### Page Pattern
 

@@ -31,27 +31,27 @@ export default function AccountPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl p-8">
+    <main className="glass-surface mx-auto my-8 max-w-xl rounded-2xl p-5 sm:my-10 sm:p-8">
       <h1 className="mb-4 text-2xl font-semibold">Account</h1>
       <p className="mb-6 text-slate-700">
         Signed in as <span className="font-medium">{user.email}</span>
         {user.name ? ` (${user.name})` : ''}
       </p>
 
-      <div className="mb-8 flex gap-3">
+      <div className="mb-8 flex flex-wrap gap-3">
         <button
           type="button"
           onClick={signOut}
-          className="rounded border border-slate-300 px-4 py-2 hover:bg-slate-100"
+          className="glass-surface-soft flex min-h-11 items-center rounded-xl px-4 py-2"
         >
           Sign out
         </button>
-        <Link to="/privacy" className="rounded border border-slate-300 px-4 py-2 hover:bg-slate-100">
+        <Link to="/privacy" className="glass-surface-soft flex min-h-11 items-center rounded-xl px-4 py-2">
           Privacy policy
         </Link>
       </div>
 
-      <section className="rounded border border-red-200 bg-red-50 p-4">
+      <section className="glass-danger-surface rounded-2xl p-4 sm:p-5">
         <h2 className="mb-1 font-semibold text-red-800">Delete account</h2>
         <p className="mb-3 text-sm text-red-700">
           This permanently deletes your account, sign-in tokens, saved resume profiles and saved
@@ -61,7 +61,7 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="rounded border border-red-300 bg-white px-4 py-2 text-red-700 hover:bg-red-100"
+            className="glass-surface-soft rounded-xl border border-red-300 px-4 py-2 text-red-800 hover:bg-red-50"
           >
             Delete my account and all data
           </button>
@@ -71,7 +71,7 @@ export default function AccountPage() {
               type="button"
               disabled={busy}
               onClick={removeAccount}
-              className="rounded bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-500 disabled:opacity-50"
+              className="rounded-xl bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-50"
             >
               Yes, delete everything
             </button>
@@ -79,14 +79,14 @@ export default function AccountPage() {
               type="button"
               disabled={busy}
               onClick={() => setConfirming(false)}
-              className="rounded border border-slate-300 bg-white px-4 py-2 hover:bg-slate-100"
+              className="glass-surface-soft flex min-h-11 items-center rounded-xl px-4 py-2"
             >
               Keep my account
             </button>
           </span>
         )}
         {error && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
+          <p role="alert" className="glass-danger-surface mt-3 rounded-xl p-3 text-sm text-red-800">
             {error}
           </p>
         )}

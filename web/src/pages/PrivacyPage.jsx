@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl p-8 text-slate-800">
+    <main className="glass-surface mx-auto my-8 max-w-3xl rounded-2xl p-5 text-slate-800 sm:my-10 sm:p-8">
       <h1 className="mb-4 text-2xl font-semibold">Privacy policy</h1>
       <p className="mb-4 text-sm text-slate-500">Last updated: December 2026</p>
 

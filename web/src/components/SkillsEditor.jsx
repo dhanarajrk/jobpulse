@@ -31,7 +31,7 @@ export default function SkillsEditor({ skills, onChange }) {
           placeholder="e.g. React"
           className="flex-1 rounded border border-slate-300 px-3 py-2"
         />
-        <button type="button" onClick={add} className="rounded bg-slate-800 px-4 py-2 text-white">
+        <button type="button" onClick={add} className="glass-primary">
           Add
         </button>
       </div>
@@ -39,14 +39,14 @@ export default function SkillsEditor({ skills, onChange }) {
         {skills.map((skill, index) => (
           <li
             key={`${skill.name}-${index}`}
-            className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-1"
+            className="glass-surface-soft flex items-center gap-2 rounded-full py-1 pl-3 pr-1"
           >
             <span>{skill.name}</span>
             <select
               aria-label={`Level for ${skill.name}`}
               value={skill.level}
               onChange={(e) => setLevel(index, e.target.value)}
-              className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-sm"
+              className="rounded-lg px-2 py-1 text-sm"
             >
               {LEVELS.map((level) => (
                 <option key={level} value={level}>
