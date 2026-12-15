@@ -24,18 +24,18 @@
 | On Secondary | `#0F172A` | `--color-on-secondary` |
 | Accent/CTA | `#0369A1` | `--color-accent` |
 | On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#E8E4F6` | `--color-background` |
+| Background | `#DFE7F5` | `--color-background` |
 | Foreground | `#0C4A6E` | `--color-foreground` |
-| Card | `rgba(255,255,255,0.62)` | `--color-card` |
+| Card | `rgba(255,255,255,0.34)` | `--color-card` |
 | Card Foreground | `#0C4A6E` | `--color-card-foreground` |
 | Muted | `#E7EFF5` | `--color-muted` |
 | Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `rgba(255,255,255,0.84)` | `--color-border` |
+| Border | `rgba(255,255,255,0.66)` | `--color-border` |
 | Destructive | `#B91C1C` | `--color-destructive` |
 | On Destructive | `#FFFFFF` | `--color-on-destructive` |
 | Ring | `#0369A1` | `--color-ring` |
 
-**Color Notes:** Light glassmorphism theme: blue actions, a lavender/sky/peach ambient mesh, translucent white surfaces, and dark readable text. Green is reserved for success.
+**Color Notes:** Light Liquid Glass theme: blue actions, a luminous lavender/sky/peach mesh, refractive translucent white surfaces, and dark readable text. Green is reserved for success.
 
 ### Typography
 
@@ -61,10 +61,10 @@
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `--glass-blur` | `20px` | Main surfaces and navigation |
-| `--glass-fill` | `rgba(255,255,255,0.62)` | Main panels and cards |
-| `--glass-border` | `rgba(255,255,255,0.84)` | Soft glass edge |
-| `--glass-shadow` | `0 16px 42px rgba(28,57,91,0.09), inset 0 1px 0 rgba(255,255,255,0.8)` | Layer separation |
+| `--glass-blur` | `24px` | Main panels; navigation uses 28px |
+| `--glass-fill` | `rgba(255,255,255,0.34)` | Main panels and cards |
+| `--glass-border` | `rgba(255,255,255,0.66)` | Specular glass edge |
+| `--glass-shadow` | `0 28px 80px rgba(45,55,92,0.16), 0 6px 24px rgba(75,107,150,0.08), inset specular highlights` | Layering and soft lens depth |
 
 Keep blur on key surfaces only. Use a high-opacity fallback when backdrop filters are unsupported or reduced transparency is requested.
 
@@ -96,15 +96,15 @@ Use `.glass-primary` for the main action. Keep its blue background opaque enough
 
 ```css
 .glass-surface {
-  border: 1px solid rgba(255,255,255,0.84);
-  background: rgba(255,255,255,0.62);
-  box-shadow: 0 16px 42px rgba(28,57,91,0.09), inset 0 1px 0 rgba(255,255,255,0.8);
-  backdrop-filter: blur(20px) saturate(145%);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255,255,255,0.66);
+  background: radial-gradient(120% 150% at 0% 0%, rgba(255,255,255,0.68), transparent 58%),
+    linear-gradient(145deg, rgba(255,255,255,0.38), rgba(255,255,255,0.2));
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
 }
 ```
 
-Use the softer `.glass-surface-soft` for nested content, not for long text over a busy background. Keep body text dark and verify at least 4.5:1 contrast on the composited surface. Respect reduced-transparency settings and include an opaque fallback.
+Use the softer `.glass-surface-soft` for nested content. Keep body text dark and verify at least 4.5:1 contrast on the composited surface. Reserve the strongest translucency and lens-like highlights for navigation and large surfaces; keep forms readable. Respect reduced-transparency settings and include an opaque fallback.
 
 ### Inputs
 
@@ -147,13 +147,13 @@ Keep form controls readable and nearly opaque even when surrounding panels are g
 
 ## Style Guidelines
 
-**Style:** Glassmorphism (verified active style match: translucent layered surfaces with 10–20px blur and subtle edges)
+**Style:** Liquid Glass (verified active style match: adaptive translucent material, lens-like highlights, and fluid-looking layers)
 
-**Keywords:** light Apple-inspired UI, translucent frosted panels, lavender/sky/peach ambient background, restrained depth, readable content-first layout
+**Keywords:** Apple-inspired light UI, luminous lavender/sky/peach mesh, glass navigation and cards, optical highlights, readable content-first layout
 
 **Best For:** Job search onboarding and data-entry flows where the glass is a surface treatment, not a substitute for hierarchy
 
-**Key Effects:** 20px backdrop blur on key panels, 62%-opacity white card fill, delicate white edge and soft shadow. Keep inputs mostly opaque. Use high-opacity fallbacks for unsupported/reduced transparency and honor reduced-motion preferences. Do not put small text over busy, transparent backdrops.
+**Key Effects:** 24px blur on content panels and 28px on navigation, a 34%-opacity white base with layered specular gradients, 66%-white glass edges, and deep soft shadows. Keep inputs mostly opaque and content separate from decorative highlights. Use high-opacity fallbacks for unsupported/reduced transparency and honor reduced-motion preferences.
 
 **Font:** Platform system UI (`-apple-system`, SF where available, Segoe UI on Windows); no remote font download.
 
