@@ -39,24 +39,33 @@ export default function ProtectedLayout() {
 
   return (
     <>
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-8 py-3">
-        <span className="font-semibold">JobPulse</span>
-        <span className="flex items-center gap-4 text-sm">
-          <span className="text-slate-600">{user.email}</span>
-          <Link to="/saved-searches" className="text-slate-700 underline">
-            Saved searches
+      <header className="border-b border-sky-100 bg-white">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <Link to="/upload" className="flex items-center gap-2 rounded-md font-semibold tracking-tight text-sky-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-700">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-6 text-sky-700">
+              <path d="M4 13.5h3l2-6 4 10 2-4h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            JobPulse
           </Link>
-          <Link to="/account" className="text-slate-700 underline">
-            Account
-          </Link>
-          <button
-            type="button"
-            onClick={signOut}
-            className="rounded border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-100"
-          >
-            Sign out
-          </button>
-        </span>
+          <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+            <span className="hidden px-2 text-sm text-slate-600 md:inline">{user.email}</span>
+            <nav aria-label="Account navigation" className="flex items-center gap-1 sm:gap-2">
+              <Link to="/saved-searches" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors motion-reduce:transition-none hover:bg-sky-50 hover:text-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">
+                Saved searches
+              </Link>
+              <Link to="/account" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors motion-reduce:transition-none hover:bg-sky-50 hover:text-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">
+                Account
+              </Link>
+              <button
+                type="button"
+                onClick={signOut}
+                className="min-h-11 cursor-pointer rounded-lg border border-sky-200 px-3 py-2 text-sm font-medium text-sky-800 transition-colors motion-reduce:transition-none hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+              >
+                Sign out
+              </button>
+            </nav>
+          </div>
+        </div>
       </header>
       <Outlet context={{ user }} />
     </>
