@@ -258,17 +258,14 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
     )
   }
 
-  const badge = result.verdict === 'APPLY'
-    ? 'bg-green-50 text-green-700'
-    : result.verdict === 'APPLY_WITH_CHANGES' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
   const keywords = result.keywords ?? {}
-  const keywordGroup = (title, items, tone) => (
+  const keywordGroup = (title, items) => (
     <div>
       <h4 className="mb-1 text-sm font-medium text-slate-700">{title}</h4>
       {items?.length ? (
         <p className="flex flex-wrap gap-1.5">
           {items.map((item) => (
-            <span key={item} className={`rounded px-2 py-0.5 text-xs ${tone}`}>{item}</span>
+            <span key={item} className="glass-chip">{item}</span>
           ))}
         </p>
       ) : (
@@ -285,7 +282,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
       </div>
 
       {result.mode === 'deterministic_fallback' && (
-        <p className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">basic version (AI unavailable)</p>
+        <p className="glass-chip inline-block">basic version (AI unavailable)</p>
       )}
       {result.model && <p className="text-sm text-slate-600">Tailored by {result.model}</p>}
       {error && <p role="alert" className="glass-danger-surface rounded-xl p-3 text-red-800">{error}</p>}
@@ -309,7 +306,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
 
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-lg font-semibold">{Number(result.rating ?? 0).toFixed(1)} / 10</span>
-        <span className={`rounded px-2 py-0.5 text-sm font-medium ${badge}`}>{verdictLabel(result.verdict)}</span>
+        <span className="glass-chip">{verdictLabel(result.verdict)}</span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -333,9 +330,9 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
       </div>
 
       <div className="space-y-3">
-        {keywordGroup('Covered', keywords.covered, 'bg-green-50 text-green-700')}
-        {keywordGroup('You could add: you have evidence', keywords.addable, 'bg-blue-50 text-blue-700')}
-        {keywordGroup('Not in your profile', keywords.notInProfile, 'bg-amber-50 text-amber-700')}
+        {keywordGroup('Covered', keywords.covered)}
+        {keywordGroup('You could add: you have evidence', keywords.addable)}
+        {keywordGroup('Not in your profile', keywords.notInProfile)}
       </div>
 
       <div className="space-y-4 border-t border-slate-200 pt-4">

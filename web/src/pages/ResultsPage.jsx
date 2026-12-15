@@ -29,11 +29,11 @@ function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold">{job.title}</h3>
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{sourceTag(job)}</span>
+          <span className="glass-chip">{sourceTag(job)}</span>
           <span className="text-xs text-slate-500">{postedAgo(job.postedAt)}</span>
-          {job.remote && <span className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">Remote</span>}
+          {job.remote && <span className="glass-chip">Remote</span>}
           {!job.postedAt && (
-            <span className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-700">date unknown</span>
+            <span className="glass-chip">date unknown</span>
           )}
         </div>
         <p className="text-sm text-slate-600">
@@ -42,12 +42,12 @@ function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }
         {(job.matchedSkills?.length > 0 || job.missingSkills?.length > 0) && (
           <p className="flex flex-wrap gap-1.5">
             {(job.matchedSkills ?? []).map((skill) => (
-              <span key={`m-${skill}`} className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-700">
+              <span key={`m-${skill}`} className="glass-chip">
                 {skill}
               </span>
             ))}
             {(job.missingSkills ?? []).map((skill) => (
-              <span key={`x-${skill}`} className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
+              <span key={`x-${skill}`} className="glass-chip">
                 {skill}
               </span>
             ))}
@@ -325,13 +325,13 @@ export default function ResultsPage() {
                       const count = status?.count ?? jobs.filter((j) => j.source === name).length
           if (status?.state === 'error') {
             return (
-              <span key={name} className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+              <span key={name} className="glass-chip">
                 {name}: {status.message || 'unavailable'}{count > 0 ? ` (${count})` : ''}
               </span>
             )
           }
           return (
-            <span key={name} className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
+            <span key={name} className="glass-chip">
               {name}: {finished || status?.state === 'done' ? 'done' : 'loading…'} ({count})
             </span>
           )
@@ -402,7 +402,7 @@ export default function ResultsPage() {
           <ul className="flex flex-wrap gap-2">
             {links.map((link) => (
               <li key={link.portal}>
-                <a href={link.url} target="_blank" rel="noopener noreferrer" className="rounded bg-slate-100 px-3 py-1.5 text-sm text-slate-800">
+                <a href={link.url} target="_blank" rel="noopener noreferrer" className="glass-chip inline-flex items-center">
                   {link.portal}
                 </a>
               </li>

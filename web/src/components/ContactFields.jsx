@@ -6,7 +6,7 @@ function TextField({ label, value, onChange, type = 'text' }) {
         type={type}
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded border border-slate-300 px-3 py-2"
+        className="w-full"
       />
     </label>
   )
@@ -66,7 +66,7 @@ export default function ContactFields({ fullName, contact, onName, onContact }) 
         <button
           type="button"
           onClick={() => update({ links: [...links, { label: '', url: '' }] })}
-          className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+          className="glass-secondary text-sm"
         >
           Add link
         </button>

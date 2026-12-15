@@ -7,10 +7,19 @@ import StringChips from '../components/StringChips'
 import ContactFields from '../components/ContactFields'
 import { EducationEditor, ProjectsEditor, WorkHistoryEditor } from '../components/Entries'
 
-function Section({ title, children }) {
+function Section({ title, children, className = '' }) {
   return (
-    <section className="glass-surface space-y-4 rounded-2xl p-5 sm:p-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <section className={`glass-card space-y-4 ${className}`}>
+      <h2 className="profile-section-title">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function PlainSection({ title, children, className = '' }) {
+  return (
+    <section className={`profile-plain-section space-y-4 ${className}`}>
+      <h2 className="profile-section-title">{title}</h2>
       {children}
     </section>
   )
@@ -137,12 +146,12 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="profile-page">
       {parsedBy && (
-        <p className="glass-surface-soft rounded-xl px-3 py-2 text-sm text-slate-700">Parsed by {parsedBy}</p>
+        <p className="profile-notice glass-surface-soft rounded-xl px-3 py-2 text-sm text-slate-700">Parsed by {parsedBy}</p>
       )}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Review your profile</h1>
+      <header className="profile-heading flex flex-wrap items-center justify-between gap-3">
+        <h1 className="profile-title">Review your profile</h1>
         <div className="flex flex-wrap items-center gap-3">
           {notice && <span role="status" className="text-sm font-medium text-green-800">{notice}</span>}
           <button
@@ -164,11 +173,11 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <Section title="Skills">
+      <Section title="Skills" className="profile-section-skills">
         <SkillsEditor skills={profile.skills ?? []} onChange={(skills) => set({ skills })} />
       </Section>
 
-      <Section title="What you are looking for">
+      <Section title="What you are looking for" className="profile-section-looking">
         <StringChips
           label="Target titles"
           values={profile.targetTitles ?? []}
@@ -224,7 +233,7 @@ export default function ProfilePage() {
         </div>
       </Section>
 
-      <Section title="Find jobs">
+      <PlainSection title="Find jobs" className="profile-section-search">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-slate-700">Freshness</span>
@@ -346,31 +355,31 @@ export default function ProfilePage() {
         <p className="text-sm text-slate-500">
           Find jobs saves any edits above first, then searches with the saved profile.
         </p>
-      </Section>
+      </PlainSection>
 
-      <Section title="Experience">
+      <Section title="Experience" className="profile-section-experience">
         <WorkHistoryEditor
           entries={profile.workHistory ?? []}
           onChange={(workHistory) => set({ workHistory })}
         />
       </Section>
 
-      <Section title="Projects">
+      <Section title="Projects" className="profile-section-projects">
         <ProjectsEditor entries={profile.projects ?? []} onChange={(projects) => set({ projects })} />
       </Section>
 
-      <Section title="Education">
+      <PlainSection title="Education" className="profile-section-education">
         <EducationEditor entries={profile.education ?? []} onChange={(education) => set({ education })} />
-      </Section>
+      </PlainSection>
 
-      <Section title="Contact details">
+      <PlainSection title="Contact details" className="profile-section-contact">
         <ContactFields
           fullName={profile.fullName}
           contact={profile.contact}
           onName={(fullName) => set({ fullName })}
           onContact={(contact) => set({ contact })}
         />
-      </Section>
+      </PlainSection>
     </main>
   )
 }

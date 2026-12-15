@@ -29,7 +29,7 @@ function BulletsField({ bullets, onChange }) {
 
 function Entry({ children, onRemove }) {
   return (
-    <li className="glass-surface-soft space-y-3 rounded-xl p-4">
+    <li className="glass-nested space-y-3">
       {children}
       <button type="button" onClick={onRemove} className="text-sm text-red-600 hover:underline">
         Remove entry
@@ -72,7 +72,7 @@ export function WorkHistoryEditor({ entries, onChange }) {
         onClick={() =>
           onChange([...entries, { title: '', company: '', startDate: '', endDate: '', months: 0, bullets: [] }])
         }
-        className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+        className="glass-secondary text-sm"
       >
         Add experience
       </button>
@@ -107,7 +107,7 @@ export function ProjectsEditor({ entries, onChange }) {
       <button
         type="button"
         onClick={() => onChange([...entries, { name: '', techStack: [], summary: '', bullets: [] }])}
-        className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+        className="glass-secondary text-sm"
       >
         Add project
       </button>
@@ -152,7 +152,7 @@ export function EducationEditor({ entries, onChange }) {
       <button
         type="button"
         onClick={() => onChange([...entries, { degree: '', institution: '', startYear: null, endYear: null }])}
-        className="rounded border border-slate-300 px-3 py-1.5 text-sm"
+        className="glass-secondary text-sm"
       >
         Add education
       </button>

@@ -12,7 +12,7 @@ export default function StringChips({ label, values, onChange, placeholder }) {
 
   return (
     <div className="space-y-2">
-      <span className="block text-sm font-medium text-slate-700">{label}</span>
+      <span className="profile-field-label">{label}</span>
       <div className="flex gap-2">
         <input
           aria-label={`Add ${label.toLowerCase()}`}
@@ -20,7 +20,7 @@ export default function StringChips({ label, values, onChange, placeholder }) {
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && add()}
           placeholder={placeholder}
-          className="flex-1 rounded border border-slate-300 px-3 py-2"
+          className="flex-1"
         />
         <button type="button" onClick={add} className="glass-primary">
           Add
@@ -30,7 +30,7 @@ export default function StringChips({ label, values, onChange, placeholder }) {
         {values.map((item) => (
           <li
             key={item}
-            className="glass-surface-soft flex items-center gap-1 rounded-full py-1 pl-3 pr-2"
+            className="glass-chip flex items-center gap-1"
           >
             <span>{item}</span>
             <button

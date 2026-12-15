@@ -29,7 +29,7 @@ export default function SkillsEditor({ skills, onChange }) {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && add()}
           placeholder="e.g. React"
-          className="flex-1 rounded border border-slate-300 px-3 py-2"
+          className="flex-1"
         />
         <button type="button" onClick={add} className="glass-primary">
           Add
@@ -37,28 +37,29 @@ export default function SkillsEditor({ skills, onChange }) {
       </div>
       <ul className="flex flex-wrap gap-2">
         {skills.map((skill, index) => (
-          <li
-            key={`${skill.name}-${index}`}
-            className="glass-surface-soft flex items-center gap-2 rounded-full py-1 pl-3 pr-1"
-          >
+          <li key={`${skill.name}-${index}`} className="glass-chip flex items-center gap-2">
             <span>{skill.name}</span>
-            <select
-              aria-label={`Level for ${skill.name}`}
-              value={skill.level}
-              onChange={(e) => setLevel(index, e.target.value)}
-              className="rounded-lg px-2 py-1 text-sm"
-            >
-              {LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
+            <details className="skill-level-editor">
+              <summary aria-label={`Change level for ${skill.name}`}>
+                <span className="skill-level">{skill.level}</span>
+              </summary>
+              <select
+                aria-label={`Level for ${skill.name}`}
+                value={skill.level}
+                onChange={(e) => setLevel(index, e.target.value)}
+              >
+                {LEVELS.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </details>
             <button
               type="button"
               aria-label={`Remove ${skill.name}`}
               onClick={() => remove(index)}
-              className="rounded-full px-2 text-slate-500 hover:text-red-600"
+              className="skill-remove"
             >
               ×
             </button>
