@@ -148,7 +148,7 @@ export default function ProfilePage() {
   return (
     <main className="profile-page">
       {parsedBy && (
-        <p className="profile-notice glass-surface-soft rounded-xl px-3 py-2 text-sm text-slate-700">Parsed by {parsedBy}</p>
+        <p className="profile-notice profile-helper glass-surface-soft rounded-xl px-3 py-2">Parsed by {parsedBy}</p>
       )}
       <header className="profile-heading flex flex-wrap items-center justify-between gap-3">
         <h1 className="profile-title">Review your profile</h1>
@@ -172,6 +172,130 @@ export default function ProfilePage() {
           </button>
         </div>
       </header>
+
+      <Section title="Find jobs" className="profile-section-search">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block">
+            <span className="mb-1 block profile-field-label">Freshness</span>
+            <select
+              value={form.maxAgeDays}
+              onChange={(e) => setFormValue({ maxAgeDays: Number(e.target.value) })}
+              className="w-full"
+            >
+              {[1, 3, 7, 14].map((days) => (
+                <option key={days} value={days}>
+                  Last {days} day{days > 1 ? 's' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block profile-field-label">Country</span>
+            <select
+              value={form.country}
+              onChange={(e) =>
+                setFormValue({ country: e.target.value, state: STATES[e.target.value]?.includes(form.state) ? form.state : '' })
+              }
+              className="w-full"
+            >
+              {COUNTRIES.map((country) => (
+                <option key={country.code} value={country.code}>
+                  {country.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block profile-field-label">State</span>
+            <select
+              value={form.state}
+              onChange={(e) => setFormValue({ state: e.target.value })}
+              className="w-full"
+            >
+              <option value="">Any</option>
+              {(STATES[form.country] ?? []).map((state) => (
+                <option key={state} value={state}>
+                  {state}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <fieldset>
+          <legend className="mb-1">Location scope</legend>
+          <div className="flex flex-wrap gap-4">
+            {[
+              ['city', 'My city'],
+              ['state', 'My state'],
+              ['country', 'Whole country'],
+            ].map(([value, label]) => (
+              <label key={value} className="flex items-center gap-1.5">
+                <input
+                  type="radio"
+                  name="scope"
+                  value={value}
+                  checked={form.scope === value}
+                  onChange={(e) => setFormValue({ scope: e.target.value })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div className="flex flex-wrap gap-5">
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={form.remoteOk}
+              onChange={(e) => setFormValue({ remoteOk: e.target.checked })}
+            />
+            Remote jobs are OK
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={form.includeGlobalRemote}
+              onChange={(e) => setFormValue({ includeGlobalRemote: e.target.checked })}
+            />
+            Include worldwide remote
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={form.includeSeniorRoles}
+              onChange={(e) => setFormValue({ includeSeniorRoles: e.target.checked })}
+            />
+            Include senior roles
+          </label>
+        </div>
+        <div className="space-y-2">
+          <p className="profile-field-label">Job sources</p>
+          <div className="flex flex-wrap gap-5">
+            {SOURCE_OPTIONS.map((s) => (
+              <label key={s.id} className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={form.sources.includes(s.id)}
+                  onChange={(e) =>
+                    setFormValue({
+                      sources: e.target.checked
+                        ? [...form.sources, s.id]
+                        : form.sources.filter((x) => x !== s.id),
+                    })
+                  }
+                />
+                {s.label}
+              </label>
+            ))}
+          </div>
+          <p className="profile-helper">
+            Unticked sources are skipped entirely (no request, no quota used). None ticked = search all.
+          </p>
+        </div>
+        <p className="profile-helper">
+          Find jobs saves any edits below first, then searches with the saved profile.
+        </p>
+      </Section>
 
       <Section title="Skills" className="profile-section-skills">
         <SkillsEditor skills={profile.skills ?? []} onChange={(skills) => set({ skills })} />
@@ -232,130 +356,6 @@ export default function ProfilePage() {
           </label>
         </div>
       </Section>
-
-      <PlainSection title="Find jobs" className="profile-section-search">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Freshness</span>
-            <select
-              value={form.maxAgeDays}
-              onChange={(e) => setFormValue({ maxAgeDays: Number(e.target.value) })}
-              className="w-full rounded border border-slate-300 px-3 py-2"
-            >
-              {[1, 3, 7, 14].map((days) => (
-                <option key={days} value={days}>
-                  Last {days} day{days > 1 ? 's' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Country</span>
-            <select
-              value={form.country}
-              onChange={(e) =>
-                setFormValue({ country: e.target.value, state: STATES[e.target.value]?.includes(form.state) ? form.state : '' })
-              }
-              className="w-full rounded border border-slate-300 px-3 py-2"
-            >
-              {COUNTRIES.map((country) => (
-                <option key={country.code} value={country.code}>
-                  {country.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">State</span>
-            <select
-              value={form.state}
-              onChange={(e) => setFormValue({ state: e.target.value })}
-              className="w-full rounded border border-slate-300 px-3 py-2"
-            >
-              <option value="">Any</option>
-              {(STATES[form.country] ?? []).map((state) => (
-                <option key={state} value={state}>
-                  {state}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium text-slate-700">Location scope</legend>
-          <div className="flex flex-wrap gap-4 text-sm">
-            {[
-              ['city', 'My city'],
-              ['state', 'My state'],
-              ['country', 'Whole country'],
-            ].map(([value, label]) => (
-              <label key={value} className="flex items-center gap-1.5">
-                <input
-                  type="radio"
-                  name="scope"
-                  value={value}
-                  checked={form.scope === value}
-                  onChange={(e) => setFormValue({ scope: e.target.value })}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="flex flex-wrap gap-5 text-sm">
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={form.remoteOk}
-              onChange={(e) => setFormValue({ remoteOk: e.target.checked })}
-            />
-            Remote jobs are OK
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={form.includeGlobalRemote}
-              onChange={(e) => setFormValue({ includeGlobalRemote: e.target.checked })}
-            />
-            Include worldwide remote
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              checked={form.includeSeniorRoles}
-              onChange={(e) => setFormValue({ includeSeniorRoles: e.target.checked })}
-            />
-            Include senior roles
-          </label>
-        </div>
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Job sources</p>
-          <div className="flex flex-wrap gap-5 text-sm">
-            {SOURCE_OPTIONS.map((s) => (
-              <label key={s.id} className="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  checked={form.sources.includes(s.id)}
-                  onChange={(e) =>
-                    setFormValue({
-                      sources: e.target.checked
-                        ? [...form.sources, s.id]
-                        : form.sources.filter((x) => x !== s.id),
-                    })
-                  }
-                />
-                {s.label}
-              </label>
-            ))}
-          </div>
-          <p className="text-xs text-slate-500">
-            Unticked sources are skipped entirely (no request, no quota used). None ticked = search all.
-          </p>
-        </div>
-        <p className="text-sm text-slate-500">
-          Find jobs saves any edits above first, then searches with the saved profile.
-        </p>
-      </PlainSection>
 
       <Section title="Experience" className="profile-section-experience">
         <WorkHistoryEditor

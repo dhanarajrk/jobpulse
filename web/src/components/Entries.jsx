@@ -1,6 +1,6 @@
 import { PlusIcon, TrashIcon } from './ActionIcons'
 
-function Field({ label, value, onChange, placeholder, type = 'text' }) {
+function Field({ label, value, onChange, placeholder, type = 'text', valueClassName = '' }) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block font-medium text-slate-700">{label}</span>
@@ -9,7 +9,7 @@ function Field({ label, value, onChange, placeholder, type = 'text' }) {
         value={value ?? ''}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded border border-slate-300 px-3 py-2"
+        className={`w-full rounded border border-slate-300 px-3 py-2 ${valueClassName}`}
       />
     </label>
   )
@@ -53,7 +53,12 @@ export function WorkHistoryEditor({ entries, onChange }) {
         {entries.map((entry, index) => (
           <Entry key={index} onRemove={() => onChange(entries.filter((_, i) => i !== index))}>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Job title" value={entry.title} onChange={(v) => update(index, { title: v })} />
+              <Field
+                label="Job title"
+                value={entry.title}
+                valueClassName="profile-entry-title-value"
+                onChange={(v) => update(index, { title: v })}
+              />
               <Field label="Company" value={entry.company} onChange={(v) => update(index, { company: v })} />
               <Field
                 label="Start date"
@@ -96,7 +101,12 @@ export function ProjectsEditor({ entries, onChange }) {
         {entries.map((entry, index) => (
           <Entry key={index} onRemove={() => onChange(entries.filter((_, i) => i !== index))}>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Project name" value={entry.name} onChange={(v) => update(index, { name: v })} />
+              <Field
+                label="Project name"
+                value={entry.name}
+                onChange={(v) => update(index, { name: v })}
+                valueClassName="profile-entry-title-value"
+              />
               <Field
                 label="Tech stack (comma separated)"
                 value={(entry.techStack ?? []).join(', ')}
@@ -134,7 +144,12 @@ export function EducationEditor({ entries, onChange }) {
         {entries.map((entry, index) => (
           <Entry key={index} onRemove={() => onChange(entries.filter((_, i) => i !== index))}>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Degree" value={entry.degree} onChange={(v) => update(index, { degree: v })} />
+              <Field
+                label="Degree"
+                value={entry.degree}
+                onChange={(v) => update(index, { degree: v })}
+                valueClassName="profile-entry-title-value"
+              />
               <Field
                 label="Institution"
                 value={entry.institution}

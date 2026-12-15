@@ -24,7 +24,7 @@ export default function ContactFields({ fullName, contact, onName, onContact }) 
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
+      <p className="profile-helper">
         Used only in your downloaded resume. Never sent to AI.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -43,7 +43,7 @@ export default function ContactFields({ fullName, contact, onName, onContact }) 
         />
       </div>
       <div className="space-y-2">
-        <span className="block text-sm font-medium text-slate-700">Links</span>
+        <span className="profile-field-label">Links</span>
         {links.map((link, index) => (
           <div key={index} className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
             <TextField
