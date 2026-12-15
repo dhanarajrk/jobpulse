@@ -66,7 +66,7 @@
 | `--glass-border` | `rgba(255,255,255,0.78)` | Pearlescent glass edge |
 | `--glass-shadow` | `0 28px 76px rgba(67,89,177,0.14), 0 10px 28px rgba(220,117,192,0.12), inset cyan/pink highlights` | Layering and refractive depth |
 
-Keep blur on key surfaces only. When filters are unsupported or reduced transparency is requested, retain a semi-transparent tinted fill and refractive rim without blur; darken muted labels for contrast.
+Use blur on glass surfaces and keep muted labels dark enough for contrast. The app intentionally retains its full glass treatment even when reduced transparency is requested; browsers without `backdrop-filter` use a semi-transparent tinted fill and refractive rim without blur.
 
 ---
 
@@ -105,11 +105,10 @@ Use `.glass-primary` for the main action. Keep its blue background opaque enough
     inset 0 1px 0 rgba(255,255,255,0.96), inset 1px 0 0 rgba(127,202,255,0.46),
     inset -1px -1px 0 rgba(242,154,218,0.42);
   backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
 }
 ```
 
-Use `.glass-surface-soft` for nested content. Keep card geometry rounded and predictable for job details, but make the material itself liquid through a translucent tinted body, a prismatic blue-violet-pink rim, bright specular edges, and a soft colored glow. Keep body text dark with at least 4.5:1 contrast. Preserve the rim in the reduced-transparency fallback while removing blur; use a semi-transparent fill and darker muted labels to maintain contrast.
+Use `.glass-surface-soft` for nested content. Keep card geometry rounded and predictable for job details, but make the material itself liquid through a translucent tinted body, a prismatic blue-violet-pink rim, bright specular edges, and a soft colored glow. Keep body text dark with at least 4.5:1 contrast. The app intentionally keeps full blur even when `prefers-reduced-transparency` is set; darker muted labels and opaque form controls maintain readability.
 
 ### Inputs
 
@@ -158,7 +157,7 @@ Keep form controls readable and nearly opaque even when surrounding panels are g
 
 **Best For:** Job search onboarding and data-entry flows where the glass is a surface treatment, not a substitute for hierarchy
 
-**Key Effects:** 24px blur on content panels and 28px on navigation, a 16%-opacity tinted card base, cyan-violet-pink refractive edges, bright inner highlights, and colored soft shadows. Keep inputs mostly opaque and content separate from decorative highlights. Reduced-transparency and unsupported-browser fallbacks keep the luminous rim and semi-transparent fill, but remove blur.
+**Key Effects:** 24px blur on content panels and 28px on navigation, a 16%-opacity tinted card base, cyan-violet-pink refractive edges, bright inner highlights, and colored soft shadows. Keep inputs mostly opaque and content separate from decorative highlights. The app retains full blur even when `prefers-reduced-transparency` is set; only browsers without `backdrop-filter` use the semi-transparent no-blur fallback.
 
 **Font:** Platform system UI (`-apple-system`, SF where available, Segoe UI on Windows); no remote font download.
 
