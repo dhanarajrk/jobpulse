@@ -72,7 +72,7 @@ class ResumeServiceTest {
     @Test
     void timesOutASlowParseInsteadOfWaitingForever() {
         ProfileParser slowParser = mock(ProfileParser.class);
-        when(slowParser.parse(any(), any())).thenAnswer(invocation -> {
+        when(slowParser.parseWithSource(any(), any())).thenAnswer(invocation -> {
             Thread.sleep(5_000);
             return null;
         });

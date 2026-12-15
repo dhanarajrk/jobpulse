@@ -1,6 +1,6 @@
 package com.jobpulse.resume;
 
-/** A non-success HTTP answer from a provider. Only 429 is a cooldown signal. */
+/** A non-success HTTP answer from a provider. 429/503 are cooldown signals in the chain. */
 public class AiHttpException extends RuntimeException {
 
     private final int status;

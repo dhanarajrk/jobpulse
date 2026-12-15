@@ -31,7 +31,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Service
 public class SearchService {
 
-    private static final Set<Integer> ALLOWED_AGES = Set.of(1, 3, 7, 14);
+    private static final Set<Integer> ALLOWED_AGES = Set.of(0, 1, 3, 7, 14);
     private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
     public record BufferedEvent(String name, Object data) {
@@ -98,17 +98,18 @@ public class SearchService {
         boolean global = Boolean.TRUE.equals(request.includeGlobalRemote());
         boolean senior = Boolean.TRUE.equals(request.includeSeniorRoles());
         boolean refresh = Boolean.TRUE.equals(request.refresh());
+        List<String> sources = request.sources() == null ? List.of() : request.sources();
 
         List<String> requiredSkills = profile.skills().stream().map(SkillDto::name).toList();
         ProfileDto scoringProfile = withSearchLocation(profile, country, state, locations, request.remoteOk());
         SearchRequest searchRequest = new SearchRequest(country, scope, state, locations, maxAgeDays, global,
                 senior, profile.targetTitles(), requiredSkills, profile.totalExperienceMonths(),
-                profile.isFresher(), refresh);
+                profile.isFresher(), refresh, sources);
 
         SearchState initial = new SearchState(UUID.randomUUID(), ownerId,
                 request.profileId(), SearchState.RUNNING, Instant.now(), 0, country, state, locations,
                 scope.name().toLowerCase(Locale.ROOT), maxAgeDays, remoteOk, global, senior, refresh,
-                keywords(profile), List.of());
+                keywords(profile), List.of(), sources);
         Run run = new Run();
         run.state = initial;
         runs.put(initial.searchId(), run);

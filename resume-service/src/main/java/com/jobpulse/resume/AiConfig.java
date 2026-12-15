@@ -51,7 +51,7 @@ public class AiConfig {
                     objectMapper, builder);
         }
         return new OpenAiCompatibleProvider(name, endpoint.baseUrl(), endpoint.apiKey(), endpoint.model(),
-                timeout, objectMapper, builder);
+                endpoint.models(), endpoint.siteUrl(), endpoint.appName(), timeout, objectMapper, builder);
     }
 
     private static boolean isBlank(String value) {

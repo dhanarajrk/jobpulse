@@ -7,6 +7,7 @@ vi.mock('../api/client', () => ({
   getProfile: vi.fn(),
   updateProfile: vi.fn(async (id, profile) => profile),
   tailorJob: vi.fn(),
+  getTailorStatus: vi.fn(async () => ({ currentModel: '' })),
   updateTailored: vi.fn(),
   tailoredDownloadUrl: (id, format) => `/api/tailored/${id}/resume.${format}`,
 }))
@@ -34,6 +35,7 @@ const agentResult = {
   ],
   toolTrace: [{ tool: 'check_keyword_match', summary: '82% covered' }],
   mode: 'agent',
+  model: 'openrouter (google/gemma-4-31b-it:free)',
 }
 
 const fallbackResult = {
@@ -42,6 +44,7 @@ const fallbackResult = {
   verdict: 'APPLY_WITH_CHANGES',
   toolTrace: [],
   mode: 'deterministic_fallback',
+  model: null,
 }
 
 const profileWithContact = {
@@ -52,7 +55,7 @@ const profileWithContact = {
 
 function panel(props = {}) {
   return render(
-    <TailorPanel searchId="search-1" job={{ id: 'job-1' }} profileId="profile-1" onClose={() => {}} {...props} />,
+    <TailorPanel searchId="search-1" job={{ id: 'job-1', score: 60 }} profileId="profile-1" onClose={() => {}} {...props} />,
   )
 }
 
@@ -68,6 +71,11 @@ describe('TailorPanel', () => {
     panel({ cachedResult: agentResult })
 
     expect(screen.getByText('7.5 / 10')).toBeInTheDocument()
+    expect(screen.getByText('Before — job match')).toBeInTheDocument()
+    expect(screen.getByText('60.0 / 100')).toBeInTheDocument()
+    expect(screen.getByText('After — keyword match')).toBeInTheDocument()
+    expect(screen.getByText('82%')).toBeInTheDocument()
+    expect(screen.getByText('Tailored by openrouter (google/gemma-4-31b-it:free)')).toBeInTheDocument()
     expect(screen.getByText('Apply')).toBeInTheDocument()
     expect(screen.getByText('Strong Java')).toBeInTheDocument()
     expect(screen.getByText('No Kubernetes')).toBeInTheDocument()

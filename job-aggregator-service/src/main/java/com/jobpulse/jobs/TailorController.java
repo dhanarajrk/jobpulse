@@ -1,6 +1,7 @@
 package com.jobpulse.jobs;
 
 import com.jobpulse.common.dto.TailorResponseDto;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -32,6 +33,12 @@ public class TailorController {
     public TailorResponseDto tailor(@PathVariable UUID searchId, @PathVariable String jobId,
             @RequestParam(required = false, defaultValue = "false") boolean regenerate) {
         return service.tailor(searchId, jobId, regenerate);
+    }
+
+    @GetMapping("/tailor/status")
+    public Map<String, String> tailorStatus() {
+        String current = service.currentTailorModel();
+        return Map.of("currentModel", current == null ? "" : current);
     }
 
     @PutMapping("/tailored/{tailorId}")

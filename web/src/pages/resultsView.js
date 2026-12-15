@@ -10,8 +10,31 @@ export function postedAgo(postedAt, now = Date.now()) {
   return `${Math.floor(hours / 24)}d ago`
 }
 
+const SOURCE_LABELS = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', adzuna: 'Adzuna' }
+
+const SOURCE_HOSTS = [
+  ['greenhouse.io', 'Greenhouse'],
+  ['lever.co', 'Lever'],
+  ['ashbyhq.com', 'Ashby'],
+  ['adzuna.', 'Adzuna'],
+]
+
+/** Small source-domain tag for a job card: Greenhouse / Lever / Adzuna, else the apply URL host. */
+export function sourceTag(job) {
+  if (job?.applyUrl) {
+    try {
+      const host = new URL(job.applyUrl).hostname.replace(/^www\./, '')
+      const known = SOURCE_HOSTS.find(([part]) => host.includes(part))
+      return known ? known[1] : host
+    } catch {
+      // fall through to the source id below
+    }
+  }
+  return SOURCE_LABELS[job?.source] ?? job?.source ?? 'Unknown source'
+}
+
 function withinFreshness(job, freshnessDays, now) {
-  if (!freshnessDays || freshnessDays === 'all') return true
+  if (!freshnessDays || freshnessDays === 'all' || freshnessDays === '0') return true
   if (!job.postedAt) return true
   return new Date(job.postedAt).getTime() >= now - Number(freshnessDays) * 86400000
 }
@@ -47,6 +70,24 @@ export function applyResultsView(jobs, view = {}, now = Date.now()) {
   return view.sort === 'newest'
     ? [...filtered].sort(byDate)
     : [...filtered].sort((a, b) => b.score - a.score || byDate(a, b))
+}
+
+/**
+ * Portal search links for one job card: opens Naukri/LinkedIn/Indeed/Foundit pre-filled
+ * with the job title + city (+ freshness). Deep links only — we never fetch portal pages.
+ */
+export function portalLinks(job, freshnessDays) {
+  if (!job?.title) return []
+  const q = encodeURIComponent(job.title)
+  const loc = encodeURIComponent(job.city || job.state || job.location || '')
+  const days = Number(freshnessDays) || 0
+  const slug = job.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return [
+    { name: 'Naukri', url: `https://www.naukri.com/${slug}-jobs?k=${q}&l=${loc}${days ? `&jobAge=${days}` : ''}` },
+    { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}&location=${loc}${days ? `&f_TPR=r${days * 86400}` : ''}` },
+    { name: 'Indeed', url: `https://www.indeed.co.in/jobs?q=${q}&l=${loc}${days ? `&fromage=${days}` : ''}` },
+    { name: 'Foundit', url: `https://www.foundit.in/srp/results?query=${q}&locations=${loc}${days ? `&jobFreshness=${days}` : ''}` },
+  ]
 }
 
 /** Merge a streamed batch into the list, replacing any job with the same id. */

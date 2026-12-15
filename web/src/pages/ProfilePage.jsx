@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createSearch, getProfile, updateProfile } from '../api/client'
 import { COUNTRIES, STATES } from '../constants/locations'
 import SkillsEditor from '../components/SkillsEditor'
@@ -16,9 +16,18 @@ function Section({ title, children }) {
   )
 }
 
+const SOURCE_OPTIONS = [
+  { id: 'greenhouse', label: 'Greenhouse' },
+  { id: 'lever', label: 'Lever' },
+  { id: 'ashby', label: 'Ashby' },
+  { id: 'adzuna', label: 'Adzuna' },
+  { id: 'jsearch', label: 'JSearch' },
+]
+
 export default function ProfilePage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const parsedBy = useLocation().state?.parsedBy
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -32,6 +41,7 @@ export default function ProfilePage() {
     remoteOk: false,
     includeGlobalRemote: false,
     includeSeniorRoles: false,
+    sources: SOURCE_OPTIONS.map((s) => s.id),
   })
 
   useEffect(() => {
@@ -108,6 +118,7 @@ export default function ProfilePage() {
         includeGlobalRemote: form.includeGlobalRemote,
         includeSeniorRoles: form.includeSeniorRoles,
         refresh: false,
+        sources: form.sources,
       })
       navigate(`/results/${searchId}`)
     } catch (e) {
@@ -127,6 +138,9 @@ export default function ProfilePage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-8">
+      {parsedBy && (
+        <p className="rounded bg-slate-100 px-3 py-2 text-sm text-slate-700">Parsed by {parsedBy}</p>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Review your profile</h1>
         <div className="flex items-center gap-3">
@@ -304,6 +318,30 @@ export default function ProfilePage() {
             />
             Include senior roles
           </label>
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Job sources</p>
+          <div className="flex flex-wrap gap-5 text-sm">
+            {SOURCE_OPTIONS.map((s) => (
+              <label key={s.id} className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={form.sources.includes(s.id)}
+                  onChange={(e) =>
+                    setFormValue({
+                      sources: e.target.checked
+                        ? [...form.sources, s.id]
+                        : form.sources.filter((x) => x !== s.id),
+                    })
+                  }
+                />
+                {s.label}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500">
+            Unticked sources are skipped entirely (no request, no quota used). None ticked = search all.
+          </p>
         </div>
         <p className="text-sm text-slate-500">
           Find jobs saves any edits above first, then searches with the saved profile.

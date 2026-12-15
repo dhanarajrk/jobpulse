@@ -45,6 +45,10 @@ public class AiProviderChain {
     private final Map<String, Instant> cooldownUntil = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final MeterRegistry meters;
+    // Set on the caller thread at success; providers run on virtual threads but the caller blocks here.
+    private final ThreadLocal<String> lastSuccessful = new ThreadLocal<>();
+    // Provider/model currently being tried; read by the status endpoint while a parse runs.
+    private volatile String currentAttempt;
 
     public AiProviderChain(List<AiProvider> providers, Duration budget, Duration cooldown, Duration providerTimeout) {
         this(providers, budget, cooldown, providerTimeout, null);
@@ -62,6 +66,36 @@ public class AiProviderChain {
         return guards.isEmpty();
     }
 
+    /** Providers in the order they are tried; used by the status endpoint only. */
+    public List<AiProvider> providers() {
+        return guards.stream().map(Guard::provider).toList();
+    }
+
+    /** Returns and clears the label of the provider that answered this thread's last call, if any. */
+    public String consumeLastSuccessful() {
+        String label = lastSuccessful.get();
+        lastSuccessful.remove();
+        return label;
+    }
+
+    /** Label of the provider/model currently being tried, or null when no parse is running. */
+    public String currentAttempt() {
+        return currentAttempt;
+    }
+
+    private static String attemptLabel(AiProvider provider) {
+        return provider.models() == null || provider.models().isEmpty()
+                ? provider.name()
+                : provider.name() + " (" + provider.models().get(0) + ")";
+    }
+
+    private static String label(AiProvider provider) {
+        String served = provider.lastModel();
+        return served != null && !served.isBlank() && !served.equals(provider.name())
+                ? provider.name() + " (" + served + ")"
+                : provider.name();
+    }
+
     public <T> T completeJson(String systemPrompt, String userContent, Class<T> responseType) {
         long deadline = System.nanoTime() + budget.toNanos();
         RuntimeException last = null;
@@ -69,14 +103,18 @@ public class AiProviderChain {
             if (!isAvailable(guard)) {
                 continue;
             }
+            currentAttempt = attemptLabel(guard.provider());
             for (int attempt = 0; attempt < INVALID_JSON_ATTEMPTS; attempt++) {
                 long remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
                 if (remaining <= 0) {
+                    currentAttempt = null;
                     throw new AiUnavailableException("The AI chain ran out of time.", last);
                 }
                 try {
                     T result = call(guard, systemPrompt, userContent, responseType, remaining);
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "success");
+                    lastSuccessful.set(label(guard.provider()));
+                    currentAttempt = null;
                     return result;
                 } catch (InvalidAiResponseException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
@@ -91,7 +129,7 @@ public class AiProviderChain {
                 } catch (AiHttpException e) {
                     Metrics.increment(meters, "ai_calls_total", "provider", guard.provider().name(), "outcome", "error");
                     warnFailure(guard, e);
-                    if (e.status() == 429 || e.status() == TIMEOUT_STATUS) {
+                    if (e.status() == 429 || e.status() == 503 || e.status() == TIMEOUT_STATUS) {
                         coolDown(guard);
                     }
                     last = e;
@@ -112,6 +150,7 @@ public class AiProviderChain {
                 }
             }
         }
+        currentAttempt = null;
         throw new AiUnavailableException("No AI provider returned a valid profile.", last);
     }
 

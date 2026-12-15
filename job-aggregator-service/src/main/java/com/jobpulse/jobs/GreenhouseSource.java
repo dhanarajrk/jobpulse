@@ -8,13 +8,23 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import com.jobpulse.common.InternalAuth;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
 
 /** Reads jobs from public Greenhouse boards (spec 9.3). */
 public class GreenhouseSource implements JobSource {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final Logger log = LoggerFactory.getLogger(GreenhouseSource.class);
+    // Shared, never closed (close() waits for abandoned slow reads forever), platform threads:
+    // virtual carriers pin on HttpURLConnection reads and this container has 1 CPU.
+    private static final ExecutorService BOARDS = Executors.newCachedThreadPool();
 
     private final Resilience resilience;
     private final Companies companies;
@@ -42,19 +52,38 @@ public class GreenhouseSource implements JobSource {
 
     @Override
     public List<RawJob> fetch(SearchRequest request) {
+        // Boards in parallel on virtual threads: sequential multi-MB downloads burned the per-source
+        // budget and starved the other sources sharing the search.
+        List<String> slugs = companies.slugs(id());
+        List<Future<List<RawJob>>> futures = slugs.stream()
+                .map(slug -> BOARDS.submit(() -> fetchBoard(slug)))
+                .toList();
         List<RawJob> jobs = new ArrayList<>();
-        for (String slug : companies.slugs(id())) {
+        // Shared deadline: a fresh 50s wait per board could sum past the 90s per-source timeout.
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+        for (int i = 0; i < futures.size(); i++) {
+            long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
             try {
-                String json = resilience.call(id(), () -> client.get()
-                        .uri("/v1/boards/{slug}/jobs?content=true", slug)
-                        .retrieve()
-                        .body(String.class));
-                jobs.addAll(map(json));
+                jobs.addAll(futures.get(i).get(Math.max(remainingMs, 1), TimeUnit.MILLISECONDS));
             } catch (Exception e) {
-                // One bad board must not stop the others.
+                log.warn("Greenhouse board {} failed: {}", slugs.get(i), e.getClass().getSimpleName());
             }
         }
         return jobs;
+    }
+
+    private List<RawJob> fetchBoard(String slug) {
+        try {
+            String json = resilience.call(id(), () -> client.get()
+                    .uri("/v1/boards/{slug}/jobs?content=true", slug)
+                    .retrieve()
+                    .body(String.class));
+            return map(json);
+        } catch (Exception e) {
+            // One bad board must not stop the others.
+            log.warn("Greenhouse board {} failed: {}", slug, e.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     List<RawJob> map(String json) {

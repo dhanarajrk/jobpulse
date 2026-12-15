@@ -40,6 +40,34 @@ public class Locations {
     private static final Pattern REMOTE = Pattern.compile("(?i)\\bremote\\b");
     private static final String DEFAULT_COUNTRY = "IN";
 
+    // Country names/aliases outside locations.json (currently India-only): a resume or job
+    // mentioning "Austin, Texas, USA" or "Dubai, UAE" still resolves country and city.
+    private static final Map<String, String> COUNTRY_BY_ALIAS = Map.ofEntries(
+            Map.entry("india", "IN"), Map.entry("united states", "US"), Map.entry("usa", "US"),
+            Map.entry("america", "US"), Map.entry("united kingdom", "GB"), Map.entry("uk", "GB"),
+            Map.entry("england", "GB"), Map.entry("great britain", "GB"), Map.entry("canada", "CA"),
+            Map.entry("australia", "AU"), Map.entry("germany", "DE"), Map.entry("france", "FR"),
+            Map.entry("netherlands", "NL"), Map.entry("singapore", "SG"),
+            Map.entry("united arab emirates", "AE"), Map.entry("uae", "AE"),
+            Map.entry("saudi arabia", "SA"), Map.entry("qatar", "QA"), Map.entry("kuwait", "KW"),
+            Map.entry("oman", "OM"), Map.entry("bahrain", "BH"), Map.entry("malaysia", "MY"),
+            Map.entry("indonesia", "ID"), Map.entry("philippines", "PH"), Map.entry("vietnam", "VN"),
+            Map.entry("thailand", "TH"), Map.entry("japan", "JP"), Map.entry("south korea", "KR"),
+            Map.entry("korea", "KR"), Map.entry("china", "CN"), Map.entry("hong kong", "HK"),
+            Map.entry("taiwan", "TW"), Map.entry("new zealand", "NZ"), Map.entry("ireland", "IE"),
+            Map.entry("switzerland", "CH"), Map.entry("sweden", "SE"), Map.entry("norway", "NO"),
+            Map.entry("denmark", "DK"), Map.entry("finland", "FI"), Map.entry("poland", "PL"),
+            Map.entry("spain", "ES"), Map.entry("italy", "IT"), Map.entry("portugal", "PT"),
+            Map.entry("austria", "AT"), Map.entry("belgium", "BE"), Map.entry("israel", "IL"),
+            Map.entry("turkey", "TR"), Map.entry("turkiye", "TR"), Map.entry("south africa", "ZA"),
+            Map.entry("nigeria", "NG"), Map.entry("kenya", "KE"), Map.entry("egypt", "EG"),
+            Map.entry("brazil", "BR"), Map.entry("mexico", "MX"), Map.entry("argentina", "AR"),
+            Map.entry("chile", "CL"), Map.entry("colombia", "CO"), Map.entry("peru", "PE"),
+            Map.entry("pakistan", "PK"), Map.entry("bangladesh", "BD"), Map.entry("sri lanka", "LK"),
+            Map.entry("nepal", "NP"));
+    private static final Set<String> GENERIC_COUNTRY_CODES =
+            Set.copyOf(new LinkedHashSet<>(COUNTRY_BY_ALIAS.values()));
+
     private final List<Place> cities;
     private final List<Place> states;
     private final Set<String> countryCodes;
@@ -101,6 +129,16 @@ public class Locations {
                 }
             }
         }
+        if (hits.isEmpty() && state == null) {
+            ResolvedPlace generic = genericPlace(value);
+            if (generic.city() != null) {
+                preferred.add(generic.city());
+            }
+            if (generic.country() != null || generic.city() != null) {
+                state = generic.state();
+                country = generic.country();
+            }
+        }
         if (REMOTE.matcher(value).find()) {
             preferred.add("Remote");
         }
@@ -123,14 +161,28 @@ public class Locations {
                 return new ResolvedPlace(statePlace.country(), statePlace.name(), null);
             }
         }
-        return new ResolvedPlace(null, null, null);
+        return genericPlace(value);
     }
 
     public String countryName(String code) {
         if (code == null) {
             return null;
         }
-        return countryNames.get(code.strip().toUpperCase(Locale.ROOT));
+        String upper = code.strip().toUpperCase(Locale.ROOT);
+        String name = countryNames.get(upper);
+        if (name != null) {
+            return name;
+        }
+        // Longest known alias reads best ("united states" over "usa"/"us").
+        String longest = null;
+        for (Map.Entry<String, String> entry : COUNTRY_BY_ALIAS.entrySet()) {
+            if (entry.getValue().equals(upper)
+                    && (longest == null || entry.getKey().length() > longest.length())) {
+                longest = entry.getKey();
+            }
+        }
+        return longest == null ? null
+                : Character.toUpperCase(longest.charAt(0)) + longest.substring(1);
     }
 
     public boolean mentionsCity(String line) {
@@ -142,9 +194,13 @@ public class Locations {
         return false;
     }
 
-    /** True when the code is a country in locations.json (ISO alpha-2, case-insensitive). */
+    /** True for ISO alpha-2 codes in locations.json or the generic country alias map. */
     public boolean isCountry(String code) {
-        return code != null && countryCodes.contains(code.strip().toUpperCase(Locale.ROOT));
+        if (code == null) {
+            return false;
+        }
+        String upper = code.strip().toUpperCase(Locale.ROOT);
+        return countryCodes.contains(upper) || GENERIC_COUNTRY_CODES.contains(upper);
     }
 
     public boolean isState(String country, String name) {
@@ -172,6 +228,117 @@ public class Locations {
         } catch (IOException e) {
             throw new UncheckedIOException("locations.json could not be read", e);
         }
+    }
+
+    /**
+     * Generic worldwide fallback when the dictionary has no hit: a pure "City, State, Country"
+     * line (optionally with a postal code or street prefix), else a city-like line plus any
+     * country mention, else a country mention alone.
+     */
+    private static ResolvedPlace genericPlace(String value) {
+        ResolvedPlace cityOnly = null;
+        for (String line : value.split("\\R")) {
+            List<String> parts = locationParts(line);
+            if (parts == null) {
+                continue;
+            }
+            String code = countryCodeOf(parts.get(parts.size() - 1), parts.size() >= 3);
+            boolean street = line.strip().matches("^\\d+\\s.*") && parts.size() > 2;
+            int cityIndex = street ? 1 : 0;
+            if (code != null) {
+                return new ResolvedPlace(code, middle(parts, cityIndex + 1, parts.size() - 1),
+                        parts.get(cityIndex));
+            }
+            if (cityOnly == null) {
+                cityOnly = new ResolvedPlace(null, middle(parts, cityIndex + 1, parts.size()),
+                        parts.get(cityIndex));
+            }
+        }
+        String mentioned = mentionedCountry(value);
+        if (cityOnly != null) {
+            return new ResolvedPlace(mentioned, cityOnly.state(), cityOnly.city());
+        }
+        return new ResolvedPlace(mentioned, null, null);
+    }
+
+    /** Cleaned comma segments of a pure location line, or null when the line is not one. */
+    private static List<String> locationParts(String line) {
+        String clean = line.strip();
+        if (clean.length() > 70 || !clean.contains(",") || clean.contains("@")
+                || clean.toLowerCase(Locale.ROOT).contains("http")) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        for (String raw : clean.split(",")) {
+            String part = raw.strip()
+                    .replaceAll("(?i)\\s+[A-Z]{1,2}\\d[A-Z0-9]?\\s*\\d[A-Z]{2}\\s*$", "")
+                    .replaceAll("\\s+\\d{4,6}(-\\d{4})?\\s*$", "")
+                    .replaceAll("^\\d+\\s+", "")
+                    .strip();
+            if (!part.isEmpty()) {
+                parts.add(part);
+            }
+        }
+        if (parts.size() < 2 || parts.size() > 4) {
+            return null;
+        }
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+            // A street-address first segment ("123 Main St") shifts the city one segment right.
+            if (i == 0 && parts.size() > 2 && part.split("\\s+").length > 3) {
+                continue;
+            }
+            if (part.length() < 2 || part.length() > 30 || part.split("\\s+").length > 4
+                    || !part.matches("[A-Za-z][A-Za-z .'-]*")) {
+                return null;
+            }
+        }
+        return parts;
+    }
+
+    private static String middle(List<String> parts, int from, int to) {
+        return to > from ? String.join(", ", parts.subList(from, to)) : null;
+    }
+
+    private static String countryCodeOf(String segment, boolean bareCodeIsCountry) {
+        String lower = segment.strip().toLowerCase(Locale.ROOT);
+        String code = COUNTRY_BY_ALIAS.get(lower);
+        if (code != null) {
+            return code;
+        }
+        // A bare 2-letter last segment is a country only after a state segment
+        // ("Toronto, Ontario, CA"); in "San Francisco, CA" it is the state, not Canada.
+        if (!bareCodeIsCountry) {
+            return null;
+        }
+        String upper = lower.toUpperCase(Locale.ROOT);
+        return upper.length() == 2 && GENERIC_COUNTRY_CODES.contains(upper) ? upper : null;
+    }
+
+    private static String mentionedCountry(String value) {
+        String lower = value.toLowerCase(Locale.ROOT);
+        String best = null;
+        int bestIndex = Integer.MAX_VALUE;
+        for (Map.Entry<String, String> entry : COUNTRY_BY_ALIAS.entrySet()) {
+            int index = wordIndex(lower, entry.getKey());
+            if (index >= 0 && index < bestIndex) {
+                bestIndex = index;
+                best = entry.getValue();
+            }
+        }
+        return best;
+    }
+
+    private static int wordIndex(String text, String phrase) {
+        for (int index = text.indexOf(phrase); index >= 0; index = text.indexOf(phrase, index + 1)) {
+            boolean before = index == 0 || !Character.isLetterOrDigit(text.charAt(index - 1));
+            int after = index + phrase.length();
+            boolean following = after == text.length() || !Character.isLetterOrDigit(text.charAt(after));
+            if (before && following) {
+                return index;
+            }
+        }
+        return -1;
     }
 
     private static Pattern aliasPattern(List<String> names) {

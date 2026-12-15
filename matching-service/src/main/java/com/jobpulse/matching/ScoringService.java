@@ -40,7 +40,7 @@ public class ScoringService implements Scorer {
 
     @Override
     public ScoredJob score(ProfileDto profile, JobDto job, Instant now) {
-        Set<String> required = requiredSkills(job);
+        Set<String> required = requiredSkills(profile, job);
         Map<String, Double> levels = candidateLevels(profile);
         List<String> matched = required.stream().filter(levels::containsKey).toList();
         List<String> missing = required.stream().filter(name -> !levels.containsKey(name)).toList();
@@ -63,15 +63,24 @@ public class ScoringService implements Scorer {
                 reasons);
     }
 
-    private Set<String> requiredSkills(JobDto job) {
+    private Set<String> requiredSkills(ProfileDto profile, JobDto job) {
         Set<String> required = new LinkedHashSet<>();
         for (SkillEntry entry : skillMatcher.find(job.title() + " " + job.description())) {
             required.add(entry.name());
         }
         for (String raw : job.skillsDetected()) {
-            String canonical = skillNormalizer.normalize(raw);
-            if (canonical != null) {
-                required.add(canonical);
+            String key = keyFor(raw);
+            if (key != null) {
+                required.add(key);
+            }
+        }
+        // Raw/free-text candidate skills the catalog cannot see (e.g. "CAN Bus" before it was
+        // catalogued) still count when the job text mentions the exact phrase.
+        String jobText = phraseText(job.title() + " " + job.description());
+        for (SkillDto skill : profile.skills()) {
+            String key = keyFor(skill.name());
+            if (key != null && phraseIn(jobText, skill.name())) {
+                required.add(key);
             }
         }
         return required;
@@ -80,12 +89,37 @@ public class ScoringService implements Scorer {
     private Map<String, Double> candidateLevels(ProfileDto profile) {
         Map<String, Double> levels = new HashMap<>();
         for (SkillDto skill : profile.skills()) {
-            String name = skillNormalizer.normalize(skill.name());
+            String name = keyFor(skill.name());
             if (name != null) {
                 levels.merge(name, levelWeight(skill.level()), Math::max);
             }
         }
         return levels;
+    }
+
+    /** Canonical catalog name when known, otherwise the raw name lower-cased (any-track skills). */
+    private String keyFor(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String canonical = skillNormalizer.normalize(raw);
+        return canonical != null ? canonical : raw.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private static String phraseText(String value) {
+        if (value == null) {
+            return " ";
+        }
+        String normalized = value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").strip();
+        return normalized.isEmpty() ? " " : " " + normalized + " ";
+    }
+
+    private static boolean phraseIn(String paddedText, String phrase) {
+        if (phrase == null) {
+            return false;
+        }
+        String normalized = phrase.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").strip();
+        return normalized.length() >= 3 && paddedText.contains(" " + normalized + " ");
     }
 
     private static double levelWeight(String level) {

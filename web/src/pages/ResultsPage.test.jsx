@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ResultsPage from './ResultsPage'
-import { createSavedSearch, tailorJob } from '../api/client'
+import { createSavedSearch, createSearch, tailorJob } from '../api/client'
 
 const instances = []
 
@@ -67,6 +67,7 @@ vi.mock('../api/client', () => ({
     toolTrace: [{ tool: 'check_keyword_match', summary: '82% covered' }],
     mode: 'agent',
   })),
+  getTailorStatus: vi.fn(async () => ({ currentModel: '' })),
 }))
 
 function job(id, title, score, daysAgo) {
@@ -99,6 +100,7 @@ describe('ResultsPage streaming', () => {
     global.EventSource = FakeEventSource
     vi.mocked(createSavedSearch).mockClear()
     vi.mocked(tailorJob).mockClear()
+    vi.mocked(createSearch).mockClear()
   })
 
   it('re-sorts when a new batch arrives and shows a failing source chip', async () => {
@@ -197,5 +199,42 @@ describe('ResultsPage streaming', () => {
     } finally {
       vi.unstubAllEnvs()
     }
+  })
+
+  it('shows a Search button after freshness changes and reruns with the edited window', async () => {
+    render(
+      <MemoryRouter initialEntries={['/results/search-1']}>
+        <Routes>
+          <Route path="/results/:searchId" element={<ResultsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: 'Fresh jobs for you' })
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/freshness/i), { target: { value: '14' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Search' }))
+
+    expect(createSearch).toHaveBeenCalledWith(expect.objectContaining({ maxAgeDays: 14, refresh: true }))
+  })
+
+  it('tags each job card with its source domain', async () => {
+    render(
+      <MemoryRouter initialEntries={['/results/search-1']}>
+        <Routes>
+          <Route path="/results/:searchId" element={<ResultsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: 'Fresh jobs for you' })
+    act(() =>
+      instances[0].emit('jobs', {
+        source: 'greenhouse',
+        jobs: [{ ...job('a', 'Tagged Role', 90, 1), applyUrl: 'https://job-boards.greenhouse.io/acme/jobs/1' }],
+      }),
+    )
+
+    expect(screen.getByText('Tagged Role')).toBeInTheDocument()
+    expect(screen.getByText('Greenhouse')).toBeInTheDocument()
   })
 })

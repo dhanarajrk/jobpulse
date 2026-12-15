@@ -49,7 +49,14 @@ public class RuleBasedProfileParser {
             "(?i)\\b(?:university|college|institute|school|academy|iit|nit|iiit|bits)\\b");
     private static final Pattern FOUR_DIGIT_YEAR = Pattern.compile("\\b(?:19|20)\\d{2}\\b");
     private static final Pattern ROLE = Pattern.compile("(?i)\\b(?:developer|engineer|analyst|designer|manager"
-            + "|consultant|architect|scientist|intern|student|administrator)\\b");
+            + "|consultant|architect|scientist|intern|student|administrator|tester|executive|specialist"
+            + "|officer|associate|writer|editor|marketer|accountant|researcher|strategist|coordinator"
+            + "|assistant|advisor|adviser|lead|trainee|teacher|trainer|technician|supervisor|representative"
+            + "|agent|operator|lawyer|nurse|engineering|technologist|electrician|mechanic|instructor"
+            + "|professor|lecturer|pharmacist|therapist|counselor|counsellor|banker|auditor|inspector"
+            + "|surveyor|planner)\\b");
+    // Bare acronym titles ("SDE", "HRBP") have no role word but are still titles, not sentences.
+    private static final Pattern ACRONYM = Pattern.compile("[A-Z][A-Z0-9+#.]{1,9}");
     private static final Pattern NAME_WORD = Pattern.compile("[A-Za-z][A-Za-z.'-]*");
     private static final Pattern BULLET_CHARS = Pattern.compile("^[•▪◦●*\\-–]+\\s*");
     private static final Pattern SPACES = Pattern.compile("\\s+");
@@ -70,17 +77,17 @@ public class RuleBasedProfileParser {
         Skills skills = extractSkills(lines);
         List<WorkHistory> history = parseExperience(lines, Section.EXPERIENCE);
         int months = history.stream().mapToInt(WorkHistory::months).sum();
-        Set<String> skillNames = new LinkedHashSet<>(skills.skills().stream().map(Skill::name).toList());
         Locations.Resolved place = locations.resolve(text == null ? "" : text);
         String name = findName(lines);
+        String headline = findHeadline(lines, name);
 
         return new Profile(
                 name,
                 contact,
-                findHeadline(lines, name),
+                headline,
                 months,
                 months < 12,
-                titleRules.titles(skillNames),
+                titles(headline, skills.skills()),
                 skills.skills(),
                 parseEducation(lines),
                 parseProjects(lines),
@@ -89,6 +96,35 @@ public class RuleBasedProfileParser {
                 place.state(),
                 place.preferredLocations(),
                 searchKeywords(skills));
+    }
+
+    /** Headline role first (primary), then every skill-inferred adjacent title (see TitleRules). */
+    private List<String> titles(String headline, List<Skill> skills) {
+        LinkedHashSet<String> titles = new LinkedHashSet<>();
+        String primary = headlineTitle(headline);
+        if (primary != null) {
+            titles.add(primary);
+        }
+        titles.addAll(titleRules.titles(skills));
+        if (titles.isEmpty()) {
+            return List.of("Software Engineer");
+        }
+        return titles.stream().limit(6).toList();
+    }
+
+    /** Short role phrase from the headline line ("Java Full Stack Developer | Bengaluru" -> first part). */
+    private static String headlineTitle(String headline) {
+        if (headline == null) {
+            return null;
+        }
+        String candidate = headline.split("\\|", 2)[0].strip().replaceAll("[.,;:]+$", "").strip();
+        String[] words = candidate.split("\\s+");
+        if (candidate.length() > 40 || words.length > 5 || FOUR_DIGIT_YEAR.matcher(candidate).find()
+                || candidate.contains("http")
+                || !(ROLE.matcher(candidate).find() || ACRONYM.matcher(candidate).matches())) {
+            return null;
+        }
+        return candidate;
     }
 
     private static List<Line> sectionLines(String text) {
@@ -138,12 +174,18 @@ public class RuleBasedProfileParser {
             if (line.section() == Section.OTHER
                     && line.text().length() <= 80
                     && !line.text().equals(name)
-                    && ROLE.matcher(line.text()).find()) {
+                    && (ROLE.matcher(line.text()).find() || ACRONYM.matcher(line.text()).matches())) {
                 return line.text();
             }
         }
         return null;
     }
+
+    // Free-text skills from skills sections, for tools the catalog does not know yet (any track).
+    private static final int MAX_FREE_SKILLS = 25;
+    private static final Set<String> FREE_TEXT_STOP = Set.of("skills", "technical skills", "core skills",
+            "tools", "technologies", "software", "hardware", "languages", "programming languages",
+            "operating systems", "and", "etc", "various");
 
     private Skills extractSkills(List<Line> lines) {
         Map<String, SkillBuild> found = new LinkedHashMap<>();
@@ -152,6 +194,9 @@ public class RuleBasedProfileParser {
                 found.computeIfAbsent(entry.name(), name -> new SkillBuild(entry)).note(line);
             }
         }
+        Set<String> taken = new LinkedHashSet<>();
+        found.keySet().forEach(name -> taken.add(name.toLowerCase(Locale.ROOT)));
+        addFreeTextSkills(lines, found, taken);
         List<Skill> skills = found.values().stream()
                 .map(SkillBuild::toSkill)
                 .sorted(Comparator.comparingInt((Skill skill) -> levelRank(skill.level())).reversed()
@@ -160,6 +205,77 @@ public class RuleBasedProfileParser {
         Map<String, Integer> counts = new LinkedHashMap<>();
         found.forEach((name, build) -> counts.put(name, build.count));
         return new Skills(skills, counts);
+    }
+
+    /** Skills-section phrases the catalog missed ("CAN Bus", "PLC Programming") become skills too. */
+    private static void addFreeTextSkills(List<Line> lines, Map<String, SkillBuild> found, Set<String> taken) {
+        int added = 0;
+        for (Line line : lines) {
+            if (line.section() != Section.SKILLS || added >= MAX_FREE_SKILLS) {
+                continue;
+            }
+            for (String phrase : freePhrases(line.text())) {
+                String lower = phrase.toLowerCase(Locale.ROOT);
+                if (!taken.add(lower) || allWordsTaken(lower, taken)) {
+                    continue;
+                }
+                SkillBuild build = new SkillBuild(new SkillEntry(phrase, "tool", List.of()));
+                build.note(line);
+                found.put(phrase, build);
+                if (++added >= MAX_FREE_SKILLS) {
+                    break;
+                }
+            }
+        }
+    }
+
+    private static boolean allWordsTaken(String lowerPhrase, Set<String> taken) {
+        String[] words = lowerPhrase.split("\\s+");
+        if (words.length < 2) {
+            return false;
+        }
+        for (String word : words) {
+            if (!taken.contains(word)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<String> freePhrases(String text) {
+        List<String> phrases = new ArrayList<>();
+        String cleaned = BULLET_CHARS.matcher(text).replaceAll("");
+        for (String part : cleaned.split("[,;|•·]")) {
+            String phrase = part.strip();
+            int colon = phrase.indexOf(':');
+            if (colon > 0 && colon < 40) {
+                String label = phrase.substring(0, colon).strip();
+                if (label.split("\\s+").length <= 3 && label.matches("[A-Za-z &/]+")) {
+                    phrase = phrase.substring(colon + 1).strip();
+                }
+            }
+            phrase = phrase.replaceAll("(?i)\\s*\\(\\s*(beginner|intermediate|advanced|expert|proficient)\\s*\\)\\s*$", "")
+                    .replaceAll("(?i)\\s+[-–—]\\s*(beginner|intermediate|advanced|expert|proficient)\\s*$", "")
+                    .replaceAll("[.,;]+$", "").strip();
+            if (validSkillPhrase(phrase)) {
+                phrases.add(phrase);
+            }
+        }
+        return phrases;
+    }
+
+    private static boolean validSkillPhrase(String phrase) {
+        if (phrase.length() < 2 || phrase.length() > 40 || phrase.split("\\s+").length > 4
+                || FOUR_DIGIT_YEAR.matcher(phrase).find() || phrase.contains("@")
+                || phrase.toLowerCase(Locale.ROOT).contains("http")) {
+            return false;
+        }
+        String lower = phrase.toLowerCase(Locale.ROOT);
+        if (FREE_TEXT_STOP.contains(lower) || lower.startsWith("and ") || lower.startsWith("the ")
+                || lower.contains("knowledge") || lower.endsWith("years")) {
+            return false;
+        }
+        return phrase.matches(".*[A-Za-z].*") && !phrase.matches("\\d+([.,]\\d+)?");
     }
 
     private static List<String> searchKeywords(Skills skills) {
@@ -186,6 +302,7 @@ public class RuleBasedProfileParser {
     private static List<WorkHistory> parseExperience(List<Line> lines, Section section) {
         List<WorkHistory> history = new ArrayList<>();
         List<String> headers = new ArrayList<>();
+        List<String> pendingBullets = new ArrayList<>();
         String title = null;
         String company = null;
         String start = null;
@@ -198,18 +315,23 @@ public class RuleBasedProfileParser {
             }
             String text = line.text();
             if (isBullet(text)) {
-                if (title != null) {
-                    bullets.add(bulletText(text));
-                }
+                // Bullets can precede the date line that establishes the entry (common in PDFs).
+                (title != null ? bullets : pendingBullets).add(bulletText(text));
                 continue;
             }
             DateRange range = findRange(text);
             if (range != null) {
                 addEntry(history, title, company, start, end, months, bullets);
+                // Packed lines carry bullets inline after bullet glyphs in the same extracted line.
+                String rawCore = text.substring(0, range.startIndex()) + " " + text.substring(range.endIndex());
+                List<String> segments = inlineSegments(rawCore);
                 List<String> parts = new ArrayList<>(headers);
-                String leftover = withoutRange(text, range);
-                if (!leftover.isBlank()) {
-                    parts.add(leftover);
+                if (!segments.isEmpty()) {
+                    String headerText = segments.get(0).replaceAll("^[\\s|,;]+", "")
+                            .replaceAll("[\\s|,;]+$", "").strip();
+                    if (!headerText.isEmpty()) {
+                        parts.add(headerText);
+                    }
                 }
                 String[] titleCompany = titleAndCompany(parts);
                 title = titleCompany[0];
@@ -217,13 +339,32 @@ public class RuleBasedProfileParser {
                 start = range.start();
                 end = range.end();
                 months = range.months();
-                bullets = new ArrayList<>();
+                bullets = new ArrayList<>(pendingBullets);
+                for (int s = 1; s < segments.size(); s++) {
+                    bullets.add(segments.get(s));
+                }
+                pendingBullets = new ArrayList<>();
                 headers = new ArrayList<>();
             } else {
+                // A stack line between the date line and the bullets must not flush the open entry.
+                if (isStackLine(text) && (title != null || !headers.isEmpty())) {
+                    continue;
+                }
+                List<String> target = title != null && !bullets.isEmpty() ? bullets
+                        : !pendingBullets.isEmpty() ? pendingBullets : null;
+                if (target != null && !text.isEmpty() && Character.isLowerCase(text.codePointAt(0))) {
+                    int last = target.size() - 1;
+                    target.set(last, target.get(last) + " " + text);
+                    continue;
+                }
                 addEntry(history, title, company, start, end, months, bullets);
                 title = null;
                 company = null;
+                start = null;
+                end = null;
+                months = 0;
                 bullets = new ArrayList<>();
+                headers = new ArrayList<>();
                 headers.add(text);
             }
         }
@@ -337,15 +478,25 @@ public class RuleBasedProfileParser {
         }
         if (parts.size() == 1) {
             String[] split = parts.get(0).split("\\s+(?:\\||at|@)\\s+", 2);
-            return split.length > 1 ? split : new String[] {split[0], ""};
+            if (split.length > 1) {
+                return split;
+            }
+            // Packed one-liners separate title and company with a comma ("Title, Company Jun 2023 - Aug 2023").
+            String[] comma = parts.get(0).split(",\\s+", 2);
+            return comma.length > 1 ? comma : new String[] {parts.get(0), ""};
         }
         return new String[] {parts.get(0), parts.get(1)};
     }
 
-    private static String withoutRange(String line, DateRange range) {
-        String leftover = line.substring(0, range.startIndex()) + " " + line.substring(range.endIndex());
-        leftover = leftover.replaceAll("[|,;·•]+", " ").replaceAll("\\s+", " ").strip();
-        return leftover.chars().anyMatch(Character::isLetterOrDigit) ? leftover : "";
+    private static List<String> inlineSegments(String rawCore) {
+        List<String> segments = new ArrayList<>();
+        for (String part : rawCore.split("[•▪◦●]")) {
+            String cleaned = SPACES.matcher(part).replaceAll(" ").strip();
+            if (!cleaned.isEmpty()) {
+                segments.add(cleaned);
+            }
+        }
+        return segments;
     }
 
     private static DateRange findRange(String line) {
@@ -412,6 +563,21 @@ public class RuleBasedProfileParser {
             return false;
         }
         return "•▪◦●*".indexOf(text.charAt(0)) >= 0 || text.startsWith("- ") || text.startsWith("– ");
+    }
+
+    /** "MongoDB, Express.js, React, Node.js" — comma tokens that are short phrases, none ending a sentence. */
+    private static boolean isStackLine(String text) {
+        if (!text.contains(",") && !text.contains("|")) {
+            return false;
+        }
+        List<String> tokens = new ArrayList<>();
+        for (String part : text.split("[,|]")) {
+            if (!part.isBlank()) {
+                tokens.add(part.strip());
+            }
+        }
+        return tokens.size() >= 3
+                && tokens.stream().noneMatch(token -> token.endsWith(".") || token.split("\\s+").length > 3);
     }
 
     private static String bulletText(String line) {

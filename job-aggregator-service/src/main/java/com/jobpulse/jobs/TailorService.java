@@ -78,6 +78,12 @@ public class TailorService {
         return response;
     }
 
+    /** Label of the tailor model currently running in matching-service ("" when idle), for live UI polling. */
+    public String currentTailorModel() {
+        UUID owner = ownerResolver.currentOwnerId();
+        return tailorClient.currentModel(owner);
+    }
+
     /** Stores user edits verbatim (spec 14.9): honesty filters apply to AI output only, never to user edits. */
     public TailorResponseDto edit(UUID tailorId, TailorResponseDto edits) {
         TailorStore.Stored stored = ownedStored(tailorId);
@@ -144,6 +150,6 @@ public class TailorService {
     private static TailorResponseDto withId(TailorResponseDto response, String tailorId) {
         return new TailorResponseDto(tailorId, response.rating(), response.verdict(), response.strengths(),
                 response.gaps(), response.atsMatchPercent(), response.keywords(), response.resume(),
-                response.metricSuggestions(), response.toolTrace(), response.mode());
+                response.metricSuggestions(), response.toolTrace(), response.mode(), response.model());
     }
 }

@@ -45,7 +45,7 @@ class SourceResultCacheTest {
 
     private static SearchRequest request(boolean refresh) {
         return new SearchRequest("IN", Scope.COUNTRY, null, List.of(), 7, false, false,
-                List.of("Software Engineer"), List.of("Java", "Spring Boot"), 36, false, refresh);
+                List.of("Software Engineer"), List.of("Java", "Spring Boot"), 36, false, refresh, List.of());
     }
 
     private static RawJob raw() {
@@ -87,12 +87,17 @@ class SourceResultCacheTest {
     }
 
     @Test
-    void cacheHitAvoidsSecondUpstreamCall() {
+    void cacheHitAvoidsSecondUpstreamCall() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         AtomicReference<String> stored = new AtomicReference<>();
         JobSearchService service = service(countingSource(calls), new SourceResultCache(redis(stored)));
 
         assertThat(service.search(request())).hasSize(1);
+        // Cache writes are fire-and-forget now; wait for the async put to land.
+        long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+        while (stored.get() == null && System.nanoTime() < deadline) {
+            Thread.sleep(10);
+        }
         assertThat(service.search(request())).hasSize(1);
         assertThat(calls.get()).isEqualTo(1);
     }
@@ -116,6 +121,18 @@ class SourceResultCacheTest {
         assertThat(service.search(request())).hasSize(1);
         assertThat(service.search(request(true))).hasSize(1);
         assertThat(calls.get()).isEqualTo(2);
+    }
+
+    @Test
+    void putTruncatesLongDescriptions() {
+        AtomicReference<String> stored = new AtomicReference<>();
+        SourceResultCache cache = new SourceResultCache(redis(stored));
+        RawJob big = new RawJob("test", "1", "Software Engineer", "Acme", "Bengaluru", false,
+                Instant.now(), null, "x".repeat(5000), null, null);
+
+        cache.put("test", request(), List.of(big));
+
+        assertThat(cache.get("test", request()).get(0).description()).hasSize(4000);
     }
 
     @Test

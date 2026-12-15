@@ -53,4 +53,41 @@ class AiJsonTest {
         assertThat(profile.totalExperienceMonths()).isEqualTo(24);
         assertThat(profile.education().get(0).startYear()).isEqualTo(2018);
     }
+
+    @Test
+    void zeroYearsBecomeNull() {
+        String json = "{\"fullName\":\"X\","
+                + "\"education\":[{\"degree\":\"B.Tech\",\"institution\":\"State University\","
+                + "\"startYear\":0,\"endYear\":2024}]}";
+
+        Profile profile = AiJson.parse(json, Profile.class, mapper);
+
+        assertThat(profile.education().get(0).startYear()).isNull();
+        assertThat(profile.education().get(0).endYear()).isEqualTo(2024);
+    }
+
+    @Test
+    void aliasFieldNamesAreMappedToCanonicalFields() {
+        String json = "{\"fullName\":\"X\","
+                + "\"workHistory\":[{\"jobTitle\":\"Dev\",\"employer\":\"Acme\",\"start\":\"2022-01\","
+                + "\"end\":\"2024-01\",\"responsibilities\":[\"Built APIs\",\"Cut costs\"]}],"
+                + "\"projects\":[{\"title\":\"Shop\",\"technologies\":\"Java, Redis\",\"summary\":\"s\","
+                + "\"highlights\":\"\\u2022 Built checkout\\n\\u2022 Added payments\"}],"
+                + "\"education\":[{\"qualification\":\"B.Tech\",\"university\":\"State University\","
+                + "\"graduationYear\":\"2024\"}]}";
+
+        Profile profile = AiJson.parse(json, Profile.class, mapper);
+
+        assertThat(profile.workHistory().get(0).title()).isEqualTo("Dev");
+        assertThat(profile.workHistory().get(0).company()).isEqualTo("Acme");
+        assertThat(profile.workHistory().get(0).startDate()).isEqualTo("2022-01");
+        assertThat(profile.workHistory().get(0).endDate()).isEqualTo("2024-01");
+        assertThat(profile.workHistory().get(0).bullets()).containsExactly("Built APIs", "Cut costs");
+        assertThat(profile.projects().get(0).name()).isEqualTo("Shop");
+        assertThat(profile.projects().get(0).techStack()).containsExactly("Java", "Redis");
+        assertThat(profile.projects().get(0).bullets()).containsExactly("Built checkout", "Added payments");
+        assertThat(profile.education().get(0).degree()).isEqualTo("B.Tech");
+        assertThat(profile.education().get(0).institution()).isEqualTo("State University");
+        assertThat(profile.education().get(0).endYear()).isEqualTo(2024);
+    }
 }

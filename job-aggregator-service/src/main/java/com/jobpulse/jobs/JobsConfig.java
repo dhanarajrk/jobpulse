@@ -34,6 +34,16 @@ public class JobsConfig {
     }
 
     @Bean
+    JobSource ashbySource(Resilience resilience, Companies companies) {
+        return new AshbySource(resilience, companies);
+    }
+
+    @Bean
+    JobSource jsearchSource() {
+        return new JSearchSource();
+    }
+
+    @Bean
     JobSource adzunaSource() {
         return new AdzunaSource();
     }
@@ -61,7 +71,9 @@ public class JobsConfig {
     @Bean
     JobSearchService jobSearchService(java.util.List<JobSource> sources, SkillMatcher skillMatcher,
             LocationResolver locationResolver, SourceResultCache cache, ObjectProvider<MeterRegistry> meters) {
-        return new JobSearchService(sources, skillMatcher, locationResolver, Duration.ofSeconds(8), cache,
+        // One budget per source covering ALL its boards sequentially: cold Greenhouse/Lever fetches
+        // legitimately take 10-40s, so 8s guaranteed a TimeoutException chip even when every slug worked.
+        return new JobSearchService(sources, skillMatcher, locationResolver, Duration.ofSeconds(90), cache,
                 meters.getIfAvailable());
     }
 }

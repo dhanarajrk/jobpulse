@@ -125,7 +125,7 @@ public class AdzunaSource implements JobSource {
     }
 
     private static String country(SearchRequest request) {
-        return request.country() == null ? "in" : request.country().toLowerCase(Locale.ROOT);
+        return request.country() == null ? "" : request.country().toLowerCase(Locale.ROOT);
     }
 
     private static String location(SearchRequest request) {

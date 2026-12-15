@@ -20,6 +20,20 @@ class TitleMatcherTest {
     }
 
     @Test
+    void aiAndMachineLearningTitlesShareSynonymToken() {
+        assertThat(matcher.ratio("AI Engineer", "Machine Learning Engineer")).isGreaterThan(0.3);
+        assertThat(matcher.ratio("AI Engineer", "Pastry Chef")).isEqualTo(0.0);
+    }
+
+    @Test
+    void embeddedElectricalAndSupportSynonymsShareTokens() {
+        assertThat(matcher.ratio("Embedded Systems Engineer", "Firmware Engineer")).isGreaterThan(0.3);
+        assertThat(matcher.ratio("Electrical Engineer", "Electronics Engineer")).isGreaterThan(0.3);
+        assertThat(matcher.ratio("Support Engineer", "Helpdesk Executive")).isGreaterThan(0.3);
+        assertThat(matcher.ratio("Electrical Engineer", "Pastry Chef")).isEqualTo(0.0);
+    }
+
+    @Test
     void partialOverlapIsScaled() {
         assertThat(matcher.ratio("Java Backend Developer", "Java Developer")).isCloseTo(2.0 / 3, within(0.001));
     }

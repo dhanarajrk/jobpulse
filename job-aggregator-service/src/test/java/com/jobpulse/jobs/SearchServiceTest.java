@@ -143,6 +143,14 @@ class SearchServiceTest {
         return results;
     }
 
+    @Test
+    void zeroMaxAgeDaysMeansAnyAge() {
+        SearchState created = service.create(
+                new CreateSearchRequest(profileId, 0, null, null, null, null, null, null, null, null));
+
+        assertThat(created.maxAgeDays()).isZero();
+    }
+
     private CreateSearchRequest createRequest() {
         return new CreateSearchRequest(profileId, null, null, null, null, null, null, null, null, null);
     }

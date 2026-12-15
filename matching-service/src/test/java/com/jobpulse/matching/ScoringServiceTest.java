@@ -133,6 +133,22 @@ class ScoringServiceTest {
         assertThat(scorer.score(profile, job, NOW).breakdown().components().skill()).isCloseTo(20, within(0.01));
     }
 
+    @Test
+    void exoticCandidateSkillsMatchByPhraseInJobText() {
+        ProfileDto profile = profile(24, false, List.of("Embedded Systems Engineer"),
+                List.of(skill("CAN Bus", "intermediate"), skill("Zigbee Protocol", "beginner")),
+                "Karnataka", List.of("Bangalore"));
+        JobDto job = job("exotic", "Embedded Systems Engineer",
+                "We need CAN Bus and Zigbee Protocol experience for ECU work.", null,
+                "Karnataka", "Bangalore", false, NOW);
+
+        var scored = scorer.score(profile, job, NOW);
+
+        assertThat(scored.breakdown().matched())
+                .anyMatch(name -> name.equalsIgnoreCase("can bus"))
+                .anyMatch(name -> name.equalsIgnoreCase("zigbee protocol"));
+    }
+
     private static ProfileDto profile(int months, boolean fresher, List<String> targetTitles, List<SkillDto> skills,
             String state, List<String> preferred) {
         return new ProfileDto("Test User", months, fresher, targetTitles, skills,

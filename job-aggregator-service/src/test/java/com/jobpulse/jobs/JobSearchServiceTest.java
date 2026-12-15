@@ -7,6 +7,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -18,6 +19,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -193,6 +196,58 @@ class JobSearchServiceTest {
 
         assertThat(jobs).extracting(Job::title).containsExactly("Software Engineer");
         assertThat(elapsedMs).isLessThan(1500);
+    }
+
+    @Test
+    void slowProcessingDoesNotBlockStreamingForever() {
+        CountDownLatch release = new CountDownLatch(1);
+        // Slow fetch: the handle callback must run on the pool thread, not inline in the caller.
+        JobSource fast = new JobSource() {
+            @Override
+            public String id() {
+                return "fast";
+            }
+
+            @Override
+            public boolean supports(SearchRequest request) {
+                return true;
+            }
+
+            @Override
+            public List<RawJob> fetch(SearchRequest request) {
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return List.of(raw("fast-1", "Software Engineer", "Bengaluru", null, Instant.now(), null));
+            }
+        };
+        SourceListener blocking = new SourceListener() {
+            @Override
+            public void started(String source) {
+            }
+
+            @Override
+            public void jobs(String source, List<Job> jobs) {
+                try {
+                    release.await(30, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+
+            @Override
+            public void error(String source, String message) {
+            }
+        };
+
+        try {
+            assertTimeoutPreemptively(Duration.ofSeconds(15),
+                    () -> service(List.of(fast), Duration.ofSeconds(2)).searchStreaming(request(), blocking));
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test

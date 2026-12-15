@@ -59,12 +59,20 @@ final class AiJson {
         }
         com.fasterxml.jackson.databind.node.ObjectNode obj = (com.fasterxml.jackson.databind.node.ObjectNode) node;
         normalizeSkills(obj);
+        aliasFields(obj);
         for (String field : List.of("techStack", "targetTitles", "searchKeywords", "preferredLocations")) {
             splitStringList(obj, field, ",");
         }
-        splitStringList(obj, "bullets", "\n");
+        splitBulletString(obj);
         for (String field : List.of("totalExperienceMonths", "months", "startYear", "endYear")) {
             leadingInt(obj, field);
+        }
+        // Models emit 0 for an unknown year; null is the honest value (education years are nullable).
+        for (String field : List.of("startYear", "endYear")) {
+            com.fasterxml.jackson.databind.JsonNode year = obj.get(field);
+            if (year != null && year.isNumber() && year.intValue() == 0) {
+                obj.set(field, com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.nullNode());
+            }
         }
         obj.elements().forEachRemaining(AiJson::normalize);
     }
@@ -94,6 +102,80 @@ final class AiJson {
             cleaned.add(skill);
         }
         obj.set("skills", cleaned);
+    }
+
+    // Models rename fields freely (responsibilities, employer, graduationYear...); map known
+    // aliases onto the canonical record fields BEFORE binding so nothing is silently dropped.
+    private static void aliasFields(com.fasterxml.jackson.databind.node.ObjectNode obj) {
+        moveAlias(obj, "bullets", "responsibilities", "highlights", "achievements", "description",
+                "details", "tasks", "duties", "impact", "accomplishments");
+        moveAlias(obj, "company", "employer", "organization", "organisation", "companyName");
+        moveAlias(obj, "institution", "university", "universityName", "school", "college", "institutionName");
+        moveAlias(obj, "degree", "degreeName", "qualification", "course", "program", "programme");
+        moveAlias(obj, "endYear", "graduationYear", "graduated", "passedYear", "completionYear");
+        moveAlias(obj, "startDate", "start", "from", "startdate", "dateStart");
+        moveAlias(obj, "endDate", "end", "to", "enddate", "dateEnd");
+        moveAlias(obj, "techStack", "technologies", "technologyStack", "stack", "tools");
+        moveAlias(obj, "title", "jobTitle", "role", "position", "designation");
+        if (!hasValue(obj, "name") && hasValue(obj, "title")
+                && (hasValue(obj, "techStack") || hasValue(obj, "summary"))) {
+            moveAlias(obj, "name", "title");
+        }
+        moveAlias(obj, "workHistory", "experience", "workExperience", "employmentHistory", "employment");
+        moveAlias(obj, "projects", "project", "projectExperience");
+        moveAlias(obj, "education", "educationHistory", "educationalBackground");
+        splitDates(obj);
+    }
+
+    private static void moveAlias(com.fasterxml.jackson.databind.node.ObjectNode obj, String canonical,
+            String... aliases) {
+        if (hasValue(obj, canonical)) {
+            return;
+        }
+        for (String alias : aliases) {
+            if (hasValue(obj, alias)) {
+                obj.set(canonical, obj.remove(alias));
+                return;
+            }
+        }
+    }
+
+    private static boolean hasValue(com.fasterxml.jackson.databind.node.ObjectNode obj, String field) {
+        com.fasterxml.jackson.databind.JsonNode value = obj.get(field);
+        return value != null && !value.isNull() && !(value.isTextual() && value.asText().isBlank());
+    }
+
+    private static void splitDates(com.fasterxml.jackson.databind.node.ObjectNode obj) {
+        if (hasValue(obj, "startDate") || hasValue(obj, "endDate")) {
+            return;
+        }
+        for (String field : List.of("dates", "duration", "period", "dateRange")) {
+            com.fasterxml.jackson.databind.JsonNode value = obj.get(field);
+            if (value != null && value.isTextual()) {
+                String[] parts = value.asText().split("\\s+[-\\u2013\\u2014]\\s+");
+                if (parts.length >= 2) {
+                    obj.put("startDate", parts[0].strip());
+                    obj.put("endDate", parts[1].strip());
+                    return;
+                }
+            }
+        }
+    }
+
+    private static void splitBulletString(com.fasterxml.jackson.databind.node.ObjectNode obj) {
+        com.fasterxml.jackson.databind.JsonNode value = obj.get("bullets");
+        if (value == null || !value.isTextual()) {
+            return;
+        }
+        com.fasterxml.jackson.databind.node.ArrayNode array =
+                com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+        for (String part : value.asText().split("[\\n\\u2022\\u00B7\\u25E6]+")) {
+            String cleaned = part.strip().replaceFirst("^[-*]\\s+", "");
+            if (!cleaned.isBlank()) {
+                array.add(cleaned);
+            }
+        }
+        obj.set("bullets", array);
     }
 
     private static String validCategory(String raw) {

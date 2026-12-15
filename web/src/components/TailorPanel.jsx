@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { getProfile, tailorJob, tailoredDownloadUrl, updateProfile, updateTailored } from '../api/client'
+import { getProfile, getTailorStatus, tailorJob, tailoredDownloadUrl, updateProfile, updateTailored } from '../api/client'
 import { atsPreview, suggestionsForBullet, verdictLabel } from '../pages/tailorView'
 import ContactFields from './ContactFields'
 
 const EMPTY_RESUME = { headline: '', summary: '', skills: [], experience: [], projects: [], education: [] }
-const TIMEOUT_MS = 35000
+const TIMEOUT_MS = 90000
 
 function cloneResume(resume) {
   return resume ? JSON.parse(JSON.stringify(resume)) : { ...EMPTY_RESUME }
@@ -42,6 +42,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
   const [result, setResult] = useState(cachedResult)
   const [draft, setDraft] = useState(() => cloneResume(cachedResult?.resume))
   const [loading, setLoading] = useState(!cachedResult)
+  const [currentModel, setCurrentModel] = useState('')
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -51,6 +52,17 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
   const startedRef = useRef(false)
 
   useEffect(() => () => onRunningChange(false), [])
+
+  useEffect(() => {
+    if (!loading) return undefined
+    const poll = () =>
+      getTailorStatus()
+        .then((s) => setCurrentModel(s?.currentModel || ''))
+        .catch(() => {})
+    poll()
+    const timer = setInterval(poll, 2000)
+    return () => clearInterval(timer)
+  }, [loading])
 
   const setBusy = (value) => {
     setLoading(value)
@@ -233,7 +245,14 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
             <button type="button" onClick={start} className="rounded bg-slate-800 px-4 py-2 text-white">Try again</button>
           </>
         ) : (
-          <p role="status" className="text-slate-600">Tailoring your resume for this job… this can take up to 30 seconds.</p>
+          <div role="status" className="text-slate-600">
+            <p>Tailoring your resume for this job… this can take can take a minute or two on free models.</p>
+            <ol className="mt-2 list-disc space-y-1 pl-5 text-sm">
+              <li>Checking your contact details…</li>
+              <li>Gathering evidence: job description, your profile, match score…</li>
+              <li>Tailoring with {currentModel || 'AI'}…</li>
+            </ol>
+          </div>
         )}
       </section>
     )
@@ -268,8 +287,25 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
       {result.mode === 'deterministic_fallback' && (
         <p className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">basic version (AI unavailable)</p>
       )}
+      {result.model && <p className="text-sm text-slate-600">Tailored by {result.model}</p>}
       {error && <p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>}
       {loading && <p role="status" className="text-sm text-slate-600">Regenerating…</p>}
+
+      <div className="rounded border border-slate-200 bg-slate-50 p-3">
+        <h4 className="mb-2 text-sm font-medium text-slate-700">Before and after tailoring</h4>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Before — job match</p>
+            <p className="text-lg font-semibold">{Number(job?.score ?? 0).toFixed(1)} / 100</p>
+            <p className="text-xs text-slate-500">Original deterministic job score</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">After — keyword match</p>
+            <p className="text-lg font-semibold">{Number(result.atsMatchPercent ?? 0).toFixed(0)}%</p>
+            <p className="text-xs text-slate-500">Job-description skills found in the tailored resume</p>
+          </div>
+        </div>
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-lg font-semibold">{Number(result.rating ?? 0).toFixed(1)} / 10</span>

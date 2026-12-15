@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { uploadResume } from '../api/client'
+import { getResumeAiStatus, uploadResume } from '../api/client'
 
 const MAX_BYTES = 5 * 1024 * 1024
 const ALLOWED_EXTENSIONS = ['pdf', 'docx']
@@ -23,6 +23,18 @@ export default function UploadPage() {
   const [progress, setProgress] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const [aiStatus, setAiStatus] = useState(null)
+
+  useEffect(() => {
+    getResumeAiStatus().then(setAiStatus).catch(() => {})
+  }, [])
+  useEffect(() => {
+    if (!uploading) return undefined
+    const timer = setInterval(() => {
+      getResumeAiStatus().then(setAiStatus).catch(() => {})
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [uploading])
 
   const handleFile = async (file) => {
     if (!file || uploading) return
@@ -36,7 +48,7 @@ export default function UploadPage() {
     setProgress(0)
     try {
       const result = await uploadResume(file, setProgress)
-      navigate(`/profiles/${result.profileId}`, { replace: true })
+      navigate(`/profiles/${result.profileId}`, { replace: true, state: { parsedBy: result.parsedBy } })
     } catch (e) {
       setError(e.message)
     } finally {
@@ -83,11 +95,19 @@ export default function UploadPage() {
       </div>
 
       {uploading && (
-        <div className="mt-4">
+        <div className="mt-4" role="status">
           <div className="h-2 w-full overflow-hidden rounded bg-slate-200">
             <div className="h-full bg-slate-800 transition-all" style={{ width: `${progress}%` }} />
           </div>
-          <p className="mt-1 text-sm text-slate-600">Uploading and parsing… {progress}%</p>
+          <ol className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li>{progress >= 100 ? '✓' : '…'} Uploading file… {progress}%</li>
+            <li>{progress >= 100 ? '…' : 'Waiting —'} Reading PDF/DOCX text on the server (Apache PDFBox / POI)…</li>
+            <li>
+              {aiStatus?.enabled === false
+                ? 'Parsing with rule-based parser…'
+                : `Parsing with ${aiStatus?.currentProvider || 'AI'}…`}
+            </li>
+          </ol>
         </div>
       )}
 

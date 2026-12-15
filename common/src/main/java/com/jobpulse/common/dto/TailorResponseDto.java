@@ -16,7 +16,8 @@ public record TailorResponseDto(
         Resume resume,
         List<MetricSuggestion> metricSuggestions,
         List<ToolTrace> toolTrace,
-        String mode) {
+        String mode,
+        String model) {
 
     public TailorResponseDto {
         strengths = strengths == null ? List.of() : List.copyOf(strengths);
@@ -26,11 +27,20 @@ public record TailorResponseDto(
         metricSuggestions = metricSuggestions == null ? List.of() : List.copyOf(metricSuggestions);
         toolTrace = toolTrace == null ? List.of() : List.copyOf(toolTrace);
         mode = mode == null ? "deterministic_fallback" : mode;
+        model = model == null || model.isBlank() ? null : model.strip();
+    }
+
+    /** Pre-model callers: unknown model, shown as absent in the UI. */
+    public TailorResponseDto(String tailorId, double rating, String verdict, List<String> strengths,
+            List<String> gaps, int atsMatchPercent, Keywords keywords, Resume resume,
+            List<MetricSuggestion> metricSuggestions, List<ToolTrace> toolTrace, String mode) {
+        this(tailorId, rating, verdict, strengths, gaps, atsMatchPercent, keywords, resume,
+                metricSuggestions, toolTrace, mode, null);
     }
 
     public TailorResponseDto withResume(Resume newResume) {
         return new TailorResponseDto(tailorId, rating, verdict, strengths, gaps, atsMatchPercent, keywords,
-                newResume, metricSuggestions, toolTrace, mode);
+                newResume, metricSuggestions, toolTrace, mode, model);
     }
 
     public record Keywords(List<String> covered, List<String> addable, List<String> notInProfile) {

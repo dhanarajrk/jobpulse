@@ -16,13 +16,14 @@ public record SearchRequest(
         List<String> requiredSkills,
         int totalExperienceMonths,
         boolean isFresher,
-        boolean refresh) {
+        boolean refresh,
+        List<String> sources) {
 
     public SearchRequest(String country, Scope scope, String state, List<String> locations, int maxAgeDays,
             boolean includeGlobalRemote, boolean includeSeniorRoles, List<String> targetTitles,
             List<String> requiredSkills, int totalExperienceMonths, boolean isFresher) {
         this(country, scope, state, locations, maxAgeDays, includeGlobalRemote, includeSeniorRoles,
-                targetTitles, requiredSkills, totalExperienceMonths, isFresher, false);
+                targetTitles, requiredSkills, totalExperienceMonths, isFresher, false, List.of());
     }
 
     public SearchRequest {
@@ -47,5 +48,6 @@ public record SearchRequest(
         if (totalExperienceMonths < 0) {
             totalExperienceMonths = 0;
         }
+        sources = sources == null ? List.of() : List.copyOf(sources);
     }
 }

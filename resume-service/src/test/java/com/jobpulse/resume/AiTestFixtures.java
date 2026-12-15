@@ -45,6 +45,10 @@ final class AiTestFixtures {
         return json(Map.of("choices", List.of(Map.of("message", Map.of("content", content)))));
     }
 
+    static String chatEnvelope(String content, String model) {
+        return json(Map.of("model", model, "choices", List.of(Map.of("message", Map.of("content", content)))));
+    }
+
     static String geminiEnvelope(String content) {
         return json(Map.of("candidates", List.of(Map.of(
                 "content", Map.of("parts", List.of(Map.of("text", content)))))));

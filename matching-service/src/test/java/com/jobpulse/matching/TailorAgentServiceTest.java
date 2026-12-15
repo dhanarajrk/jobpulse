@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 /** Scripted-model agent tests (spec 14): no real API. Covers clamping, honesty, loop limits, fallback, no-contact. */
@@ -34,6 +35,8 @@ class TailorAgentServiceTest {
         final List<String> toolOutputs = new ArrayList<>();
         int calls;
         boolean callTools;
+        java.util.function.Supplier<String> currentProbe;
+        final java.util.List<String> probed = new ArrayList<>();
 
         @Override
         public String name() {
@@ -47,6 +50,7 @@ class TailorAgentServiceTest {
 
         @Override
         public String complete(String system, String user, TailorTools tools) {
+            if (currentProbe != null) { probed.add(currentProbe.get()); }
             calls++;
             users.add(user);
             if (callTools) {
@@ -111,6 +115,22 @@ class TailorAgentServiceTest {
         // No contact data can leave: TailorProfileDto has no contact field and the payload carries no email/phone markers.
         assertFalse(mapper.valueToTree(KeywordMatcherTest.profile()).toString().contains("contact"));
         assertEquals(1, model.calls, "tool-iteration limit (5) stops revisions");
+    }
+
+    @Test
+    void currentModelIsVisibleDuringCallAndClearedAfter() {
+        AtomicReference<TailorAgentService> ref = new AtomicReference<>();
+        ScriptedModel model = new ScriptedModel();
+        model.currentProbe = () -> ref.get() == null ? null : ref.get().currentModel();
+        model.replies.add(draftJson(6.0));
+        TailorAgentService svc = service(List.of(model));
+        ref.set(svc);
+
+        svc.tailor(request("Java and Spring Boot", 60));
+
+        assertFalse(model.probed.isEmpty());
+        assertTrue(model.probed.stream().allMatch("scripted"::equals), model.probed.toString());
+        assertEquals(null, svc.currentModel());
     }
 
     @Test
@@ -229,5 +249,14 @@ class TailorAgentServiceTest {
                 new SpringAiTailorModel("fake", fake).complete("sys", "user", tools));
         assertEquals(null, SpringAiTailorModel.extractJsonToolArguments(
                 new RuntimeException("500 something else")), "other errors stay null (rethrown upstream)");
+    }
+
+    @Test
+    void waitMsIsCappedPerAttemptButBoundedByDeadline() {
+        java.time.Instant far = java.time.Instant.now().plusSeconds(80);
+        assertTrue(TailorAgentService.waitMs(far) <= 25_000);
+        assertTrue(TailorAgentService.waitMs(far) > 20_000);
+        assertTrue(TailorAgentService.waitMs(java.time.Instant.now().plusMillis(50)) <= 50);
+        assertEquals(0, TailorAgentService.waitMs(java.time.Instant.now().minusSeconds(1)));
     }
 }

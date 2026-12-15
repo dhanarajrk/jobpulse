@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobpulse.common.OwnerResolver;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
@@ -117,10 +118,20 @@ public class ResumeService {
     private UploadedProfile doParse(byte[] file, UUID ownerId) {
         String raw = extractor.extractRaw(file);
         Contact contact = contactExtractor.extract(raw);
-        Profile profile = parser.parse(raw, contact);
+        ProfileParser.ParsedProfile parsed = parser.parseWithSource(raw, contact);
+        Profile profile = parsed.profile();
         CandidateProfile entity = new CandidateProfile(UUID.randomUUID(), ownerId, toJson(profile));
         repository.save(entity);
-        return new UploadedProfile(entity.getId(), profile);
+        return new UploadedProfile(entity.getId(), profile, parsed.source());
+    }
+
+    /** Available AI providers in try order, for the upload progress steps. No keys leave the server. */
+    public AiStatus aiStatus() {
+        List<AiStatus.ProviderInfo> providers = parser.aiProviders().stream()
+                .filter(AiProvider::isAvailable)
+                .map(p -> new AiStatus.ProviderInfo(p.name(), p.models()))
+                .toList();
+        return new AiStatus(!providers.isEmpty(), providers, parser.currentAiAttempt());
     }
 
     private String toJson(Profile profile) {

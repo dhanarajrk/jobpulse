@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createSavedSearch, createSearch, getDeepLinks, getSearchResults, searchStreamUrl } from '../api/client'
-import { applyResultsView, mergeJobs, postedAgo } from './resultsView'
+import { createSavedSearch, createSearch, getDeepLinks, getProfile, getSearchResults, searchStreamUrl } from '../api/client'
+import { applyResultsView, mergeJobs, portalLinks, postedAgo, sourceTag } from './resultsView'
 import TailorPanel from '../components/TailorPanel'
 
 function ScoreRing({ score }) {
@@ -22,14 +22,14 @@ function ScoreRing({ score }) {
   )
 }
 
-function JobCard({ job, tailorEnabled, tailorDisabled, onTailor }) {
+function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }) {
   return (
     <article className="flex gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <ScoreRing score={job.score} />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold">{job.title}</h3>
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{job.source}</span>
+          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{sourceTag(job)}</span>
           <span className="text-xs text-slate-500">{postedAgo(job.postedAt)}</span>
           {job.remote && <span className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">Remote</span>}
           {!job.postedAt && (
@@ -54,6 +54,17 @@ function JobCard({ job, tailorEnabled, tailorDisabled, onTailor }) {
           </p>
         )}
         {job.reasons?.length > 0 && <p className="text-xs text-slate-500">{job.reasons.join(' · ')}</p>}
+        <p className="text-xs text-slate-500">
+          Search this title on:{' '}
+          {portalLinks(job, freshnessDays).map((link, i) => (
+            <span key={link.name}>
+              {i > 0 && ' · '}
+              <a href={link.url} target="_blank" rel="noopener noreferrer" className="underline">
+                {link.name}
+              </a>
+            </span>
+          ))}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           {job.applyUrl ? (
             <a
@@ -104,6 +115,7 @@ export default function ResultsPage() {
   const [saveDigest, setSaveDigest] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [titles, setTitles] = useState([])
   // Tailor results cached per job in this page; reopening a panel reuses them with no new run (spec 14.1).
   const [tailorCache, setTailorCache] = useState({})
   const [openTailorJobId, setOpenTailorJobId] = useState(null)
@@ -113,11 +125,16 @@ export default function ResultsPage() {
 
   useEffect(() => {
     let active = true
+    // New search (e.g. after a freshness rerun): drop the previous search's stream state.
+    setSources({})
+    setFinished(false)
+    setError('')
     getSearchResults(searchId)
       .then((results) => {
         if (!active) return
         setSearch(results)
         setJobs(results.jobs ?? [])
+        console.info('[JobPulse] loaded search', searchId, 'status:', results.status, 'jobs:', (results.jobs ?? []).length)
         setView((current) => ({
           ...current,
           freshnessDays: String(results.maxAgeDays ?? 7),
@@ -134,18 +151,22 @@ export default function ResultsPage() {
     eventSourceRef.current = source
     source.addEventListener('source_started', (e) => {
       const { source: name } = JSON.parse(e.data)
-      setSources((current) => ({ ...current, [name]: { state: 'loading' } }))
+      console.info('[JobPulse] source started:', name)
+      setSources((current) => ({ ...current, [name]: { ...current[name], state: 'loading' } }))
     })
     source.addEventListener('jobs', (e) => {
       const data = JSON.parse(e.data)
+      console.info('[JobPulse] jobs received from', data.source + ':', data.jobs?.length ?? 0)
       setJobs((current) => mergeJobs(current, data.jobs ?? []))
-      setSources((current) => ({ ...current, [data.source]: { state: 'done' } }))
+      setSources((current) => ({ ...current, [data.source]: { state: 'done', count: (current[data.source]?.count ?? 0) + (data.jobs?.length ?? 0) } }))
     })
     source.addEventListener('source_error', (e) => {
       const data = JSON.parse(e.data)
-      setSources((current) => ({ ...current, [data.source]: { state: 'error', message: data.message } }))
+      console.warn('[JobPulse] source error:', data.source, data.message)
+      setSources((current) => ({ ...current, [data.source]: { ...current[data.source], state: 'error', message: data.message } }))
     })
     source.addEventListener('done', () => {
+      console.info('[JobPulse] search finished:', searchId)
       setFinished(true)
       source.close()
     })
@@ -154,6 +175,18 @@ export default function ResultsPage() {
       source.close()
     }
   }, [searchId])
+
+  // Show which titles this search is running for (the profile owns the title list).
+  useEffect(() => {
+    if (!search?.profileId) return
+    let active = true
+    getProfile(search.profileId)
+      .then((profile) => active && setTitles(profile.targetTitles ?? []))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [search?.profileId])
 
   const visible = useMemo(
     () =>
@@ -197,21 +230,22 @@ export default function ResultsPage() {
     }
   }
 
-  const refresh = async () => {
+  const refresh = async (useViewParams = false) => {
     if (!search) return
     setError('')
     try {
       const { searchId: nextId } = await createSearch({
         profileId: search.profileId,
-        maxAgeDays: search.maxAgeDays,
+        maxAgeDays: useViewParams ? Number(view.freshnessDays) : search.maxAgeDays,
         country: search.country,
         state: search.state || undefined,
         locations: search.locations,
-        scope: search.scope,
+        scope: useViewParams ? view.scope : search.scope,
         remoteOk: search.remoteOk,
         includeGlobalRemote: search.includeGlobalRemote,
         includeSeniorRoles: search.includeSeniorRoles,
         refresh: true,
+        sources: search.sources?.length ? search.sources : undefined,
       })
       navigate(`/results/${nextId}`)
     } catch (e) {
@@ -219,13 +253,18 @@ export default function ResultsPage() {
     }
   }
 
+  // Freshness/scope edits only change the view until a new search runs: offer Search when they differ.
+  const paramsDirty =
+    !!search &&
+    (view.freshnessDays !== String(search.maxAgeDays ?? 7) || view.scope !== (search.scope ?? 'country'))
+
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Fresh jobs for you</h1>
         <button
           type="button"
-          onClick={refresh}
+          onClick={() => refresh()}
           disabled={!search}
           className="rounded bg-slate-800 px-4 py-2 text-white disabled:opacity-50"
         >
@@ -274,19 +313,26 @@ export default function ResultsPage() {
         )}
       </section>
 
+      {titles.length > 0 && (
+        <p className="text-sm text-slate-600">
+          {finished ? 'Searched for' : 'Searching for'}: {titles.join(', ')}
+        </p>
+      )}
+
       <div className="flex flex-wrap gap-2" aria-label="Source status">
         {sourceNames.map((name) => {
           const status = sources[name]
+                      const count = status?.count ?? jobs.filter((j) => j.source === name).length
           if (status?.state === 'error') {
             return (
               <span key={name} className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">
-                {name}: {status.message || 'unavailable'}
+                {name}: {status.message || 'unavailable'}{count > 0 ? ` (${count})` : ''}
               </span>
             )
           }
           return (
             <span key={name} className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-700">
-              {name}: {finished || status?.state === 'done' ? 'done' : 'loading…'}
+              {name}: {finished || status?.state === 'done' ? 'done' : 'loading…'} ({count})
             </span>
           )
         })}
@@ -296,10 +342,10 @@ export default function ResultsPage() {
         <label className="text-sm">
           <span className="mb-1 block font-medium text-slate-700">Freshness</span>
           <select value={view.freshnessDays} onChange={(e) => set({ freshnessDays: e.target.value })} className="w-full rounded border border-slate-300 px-2 py-1.5">
+            <option value="0">Any age</option>
             {[1, 3, 7, 14].map((days) => (
               <option key={days} value={days}>{days} days</option>
             ))}
-            <option value="all">Any age</option>
           </select>
         </label>
         <label className="text-sm">
@@ -334,6 +380,20 @@ export default function ResultsPage() {
           <input type="checkbox" checked={view.remoteOnly} onChange={(e) => set({ remoteOnly: e.target.checked })} />
           Remote only
         </label>
+        {paramsDirty && (
+          <div className="flex items-end gap-2 pb-1 sm:col-span-6">
+            <button
+              type="button"
+              onClick={() => refresh(true)}
+              className="rounded bg-slate-800 px-4 py-2 text-sm text-white"
+            >
+              Search
+            </button>
+            <span className="pb-2 text-xs text-slate-500">
+              Freshness or location changed — run a new search to apply it
+            </span>
+          </div>
+        )}
       </section>
 
       {links.length > 0 && (
@@ -356,6 +416,7 @@ export default function ResultsPage() {
           <div key={job.id} className="space-y-4">
             <JobCard
               job={job}
+              freshnessDays={view.freshnessDays}
               tailorEnabled={tailorEnabled}
               tailorDisabled={tailorRunning && openTailorJobId !== job.id}
               onTailor={(clicked) => setOpenTailorJobId(clicked.id)}

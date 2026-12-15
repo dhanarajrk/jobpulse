@@ -54,8 +54,8 @@ public class ResilientCall {
         TimeLimiterConfig timerConfig = TimeLimiterConfig.custom()
                 .timeoutDuration(Duration.ofSeconds(8))
                 .build();
-        // Tailor POST runs the matching agent's 30s budget: the default 8s timeout would 500 every
-        // slow run, and retries would bill the AI up to 3x. Dedicated instances: one attempt, 45s ceiling.
+        // Tailor POST runs the matching agent's 80s budget: the default 8s timeout would 500 every
+        // slow run, and retries would bill the AI up to 3x. Dedicated instances: one attempt, 95s ceiling.
         // (Built directly: registry named configs proved unreliable in this resilience4j version.)
         this.tailorRetry = Retry.of("matching-tailor", RetryConfig.custom()
                 .maxAttempts(1)
@@ -63,7 +63,7 @@ public class ResilientCall {
                 .retryOnException(TRANSIENT)
                 .build());
         this.tailorTimer = TimeLimiter.of("matching-tailor", TimeLimiterConfig.custom()
-                .timeoutDuration(Duration.ofSeconds(45))
+                .timeoutDuration(Duration.ofSeconds(95))
                 .build());
         this.circuitBreakers = CircuitBreakerRegistry.of(breakerConfig);
         this.retries = RetryRegistry.of(retryConfig);

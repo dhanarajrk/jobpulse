@@ -19,6 +19,8 @@ public class GeminiProvider implements AiProvider {
     private final String model;
     private final RestClient client;
     private final ObjectMapper mapper;
+    // Display label only: concurrent calls share this singleton, so it may cross-report.
+    private volatile String lastModel;
 
     public GeminiProvider(
             String name,
@@ -43,6 +45,16 @@ public class GeminiProvider implements AiProvider {
     @Override
     public boolean isAvailable() {
         return !apiKey.isBlank() && !model.isBlank();
+    }
+
+    @Override
+    public List<String> models() {
+        return model.isBlank() ? List.of() : List.of(model);
+    }
+
+    @Override
+    public String lastModel() {
+        return lastModel;
     }
 
     @Override
@@ -73,6 +85,10 @@ public class GeminiProvider implements AiProvider {
     private String content(String response) {
         try {
             JsonNode root = mapper.readTree(response);
+            String served = root.path("modelVersion").asText(null);
+            if (served != null && !served.isBlank()) {
+                lastModel = served;
+            }
             StringBuilder text = new StringBuilder();
             for (JsonNode part : root.path("candidates").path(0).path("content").path("parts")) {
                 text.append(part.path("text").asText(""));

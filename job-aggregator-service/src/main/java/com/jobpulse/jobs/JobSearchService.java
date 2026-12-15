@@ -19,7 +19,9 @@ import java.util.concurrent.TimeUnit;
 /** Fans out to sources, then normalizes, filters and dedupes (spec 9.5). */
 public class JobSearchService {
 
-    private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+    // Platform threads, deliberately not virtual: source fetches and cache IO do socket reads that
+    // pin virtual carriers, and this container has 1 CPU (same reasoning as LeverSource.BOARDS).
+    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
 
     private final List<JobSource> sources;
     private final JobNormalizer normalizer;
@@ -77,7 +79,15 @@ public class JobSearchService {
         Instant now = Instant.now();
         Set<String> seen = new HashSet<>();
         List<CompletableFuture<Void>> futures = new ArrayList<>();
+        // Pre-search source selection: empty = all sources; excluded ones are skipped entirely
+        // (no fetch, no quota spent, not even a status chip).
+        Set<String> wanted = request.sources().stream()
+                .map(value -> value.toLowerCase(java.util.Locale.ROOT))
+                .collect(java.util.stream.Collectors.toSet());
         for (JobSource source : sources) {
+            if (!wanted.isEmpty() && !wanted.contains(source.id())) {
+                continue;
+            }
             if (!source.supports(request)) {
                 continue;
             }
@@ -96,6 +106,8 @@ public class JobSearchService {
                         }
                         return null;
                     });
+            // Bound the handle stage too: slow process() must not block join() forever.
+            future.orTimeout(sourceTimeout.toMillis(), TimeUnit.MILLISECONDS);
             futures.add(future);
         }
         for (CompletableFuture<Void> future : futures) {
@@ -136,7 +148,12 @@ public class JobSearchService {
             return cached;
         }
         List<RawJob> jobs = fetch(source, request);
-        cache.put(source.id(), request, jobs);
+        // Best-effort: a slow cache write must never hold up the search (observed 60s stalls
+        // turning successful fetches into source timeouts). Fire and forget on a virtual thread.
+        EXECUTOR.submit(() -> {
+            cache.put(source.id(), request, jobs);
+            return null;
+        });
         return jobs;
     }
 

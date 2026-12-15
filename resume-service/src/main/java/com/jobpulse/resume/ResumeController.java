@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,6 +26,12 @@ public class ResumeController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UploadedProfile upload(@RequestParam("file") MultipartFile file) {
         return resumeService.parse(bytes(file));
+    }
+
+    /** Provider names/models (no keys) so the upload page can show who will parse the resume. */
+    @GetMapping("/ai-status")
+    public AiStatus aiStatus() {
+        return resumeService.aiStatus();
     }
 
     @ExceptionHandler(ResumeRejectedException.class)

@@ -53,7 +53,7 @@ public class InternalSearchController {
         // Digests always look at the last day only (spec 12).
         SearchRequest searchRequest = new SearchRequest(country, scope, state, locations, 1, global, senior,
                 profile.targetTitles(), requiredSkills, profile.totalExperienceMonths(), profile.isFresher(),
-                false);
+                false, List.of());
         List<Job> jobs = jobSearchService.search(searchRequest);
         return scoring.rank(ownerResolver.currentOwnerId(), scoringProfile, jobs, Instant.now());
     }

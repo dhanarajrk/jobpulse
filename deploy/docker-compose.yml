@@ -222,7 +222,7 @@ services:
       # unset keys/rate limits fall back to the rule-based parser. GROQ_MODEL and
       # GEMINI_MODEL here also set the same-named matching-service defaults.
       AI_ENABLED: ${AI_ENABLED:-false}
-      RESUME_AI_PROVIDERS: ${RESUME_AI_PROVIDERS:-gemini-lite,groq,gemini}
+      RESUME_AI_PROVIDERS: ${RESUME_AI_PROVIDERS:-openrouter,gemini-lite,groq,gemini}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
       CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
@@ -230,6 +230,8 @@ services:
       CLOUDFLARE_MODEL: ${CLOUDFLARE_MODEL:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:5173}
+      OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-JobPulse}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       GEMINI_LITE_MODEL: ${GEMINI_LITE_MODEL:-gemini-3.5-flash-lite}
@@ -275,6 +277,10 @@ services:
       MATCHING_SERVICE_URL: http://matching-service:8083
       ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
       ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      JSEARCH_API_KEY: ${JSEARCH_API_KEY:-}
+      RAPIDAPI_KEY: ${RAPIDAPI_KEY:-}
+      JSEARCH_API_KEY_SECOND: ${JSEARCH_API_KEY_SECOND:-}
+      JSEARCH_API_KEY_THIRD: ${JSEARCH_API_KEY_THIRD:-}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER_AGGREGATOR: ${RABBITMQ_USER_AGGREGATOR:-jobpulse_aggregator}
       RABBITMQ_PASSWORD_AGGREGATOR: ${RABBITMQ_PASSWORD_AGGREGATOR:?Set RABBITMQ_PASSWORD_AGGREGATOR in .env}
@@ -314,12 +320,11 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       # Tailor agent (Phase 2): same AI provider env as resume-service, plus
       # per-provider tool-support flags (see matching-service application.yml).
-      # Chain (all model IDs live free-tier): gemini > groq > groq-qwen > gemini-lite
-      # priority, but GEMINI_SUPPORTS_TOOLS defaults false: Gemini tool calls 400
-      # (thought_signature not preserved via the OpenAI-compatible endpoint), so the
-      # tailor chain effectively starts at Groq. Unset keys fall back deterministically.
+      # Chain: gemini-lite > gemini > groq > groq-qwen. Gemini uses the native
+      # Google API (single-shot structured JSON, no tool calls); the Groq
+      # entries need tool support. Unset keys fall back deterministically.
       AI_ENABLED: ${AI_ENABLED:-false}
-      MATCHING_AI_PROVIDERS: ${MATCHING_AI_PROVIDERS:-gemini,groq,groq-qwen,gemini-lite}
+      MATCHING_AI_PROVIDERS: ${MATCHING_AI_PROVIDERS:-openrouter,gemini-lite,gemini,groq,groq-qwen}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       GROQ_SUPPORTS_TOOLS: ${GROQ_SUPPORTS_TOOLS:-true}
@@ -330,6 +335,8 @@ services:
       CLOUDFLARE_SUPPORTS_TOOLS: ${CLOUDFLARE_SUPPORTS_TOOLS:-false}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:5173}
+      OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-JobPulse}
       OPENROUTER_SUPPORTS_TOOLS: ${OPENROUTER_SUPPORTS_TOOLS:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}

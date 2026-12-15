@@ -63,6 +63,11 @@ export function getProfile(id) {
   return request(`/profiles/${id}`)
 }
 
+/** Which AI providers/models the server will try for parsing (names only, never keys). */
+export function getResumeAiStatus() {
+  return request('/resumes/ai-status')
+}
+
 export function updateProfile(id, profile) {
   return request(`/profiles/${id}`, { method: 'PUT', body: JSON.stringify(profile) })
 }
@@ -103,6 +108,11 @@ export function searchStreamUrl(searchId) {
 export function tailorJob(searchId, jobId, { regenerate = false, signal } = {}) {
   const query = regenerate ? '?regenerate=true' : ''
   return request(`/searches/${searchId}/jobs/${encodeURIComponent(jobId)}/tailor${query}`, { method: 'POST', signal })
+}
+
+/** Label of the tailor model currently running ("" when idle), for live polling while a tailor call is in flight. */
+export function getTailorStatus() {
+  return request('/tailor/status')
 }
 
 /** Store the user's edits to a tailored resume (spec 14.9). */

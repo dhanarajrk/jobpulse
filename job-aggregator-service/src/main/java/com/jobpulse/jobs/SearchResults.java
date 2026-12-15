@@ -18,11 +18,13 @@ public record SearchResults(
         boolean remoteOk,
         boolean includeGlobalRemote,
         boolean includeSeniorRoles,
-        List<ScoredJobDto> jobs) {
+        List<ScoredJobDto> jobs,
+        List<String> sources) {
 
     public static SearchResults from(SearchState state) {
         return new SearchResults(state.searchId(), state.profileId(), state.status(), state.durationMs(),
                 state.country(), state.state(), state.locations(), state.scope(), state.maxAgeDays(),
-                state.remoteOk(), state.includeGlobalRemote(), state.includeSeniorRoles(), state.jobs());
+                state.remoteOk(), state.includeGlobalRemote(), state.includeSeniorRoles(), state.jobs(),
+                state.sources());
     }
 }

@@ -11,10 +11,10 @@ import java.util.HexFormat;
 import java.util.List;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
-/** Caches raw source results for 15 minutes (spec 9.7). Redis failures never fail a search. */
+/** Caches raw source results for 24 hours (fresh enough for daily searches, cheap on API quota). */
 public class SourceResultCache {
 
-    private static final Duration TTL = Duration.ofMinutes(15);
+    private static final Duration TTL = Duration.ofHours(24);
     private static final TypeReference<List<RawJob>> RAW_JOBS = new TypeReference<>() {
     };
 
@@ -37,10 +37,20 @@ public class SourceResultCache {
 
     public void put(String source, SearchRequest request, List<RawJob> jobs) {
         try {
-            redis.opsForValue().set(key(source, request), mapper.writeValueAsString(jobs), TTL);
+            redis.opsForValue().set(key(source, request), mapper.writeValueAsString(truncated(jobs)), TTL);
         } catch (Exception e) {
             // A cache failure must not fail the search.
         }
+    }
+
+    // Cached copies keep a bounded payload: full board descriptions (multi-MB across 800+ jobs)
+    // serialize slowly enough on a small container to starve live fetches. UI snippets need far less.
+    private static List<RawJob> truncated(List<RawJob> jobs) {
+        return jobs.stream().map(job -> job.description() != null && job.description().length() > 4000
+                ? new RawJob(job.source(), job.sourceJobId(), job.title(), job.company(), job.location(),
+                        job.remote(), job.postedAt(), job.applyUrl(),
+                        job.description().substring(0, 4000), job.employmentType(), job.experienceHint())
+                : job).toList();
     }
 
     static String key(String source, SearchRequest request) {

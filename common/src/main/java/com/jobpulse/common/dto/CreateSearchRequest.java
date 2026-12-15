@@ -14,5 +14,14 @@ public record CreateSearchRequest(
         Boolean remoteOk,
         Boolean includeGlobalRemote,
         Boolean includeSeniorRoles,
-        Boolean refresh) {
+        Boolean refresh,
+        List<String> sources) {
+
+    /** Older callers without a source selection (null/empty sources = all sources). */
+    public CreateSearchRequest(UUID profileId, Integer maxAgeDays, String country, String state,
+            List<String> locations, String scope, Boolean remoteOk, Boolean includeGlobalRemote,
+            Boolean includeSeniorRoles, Boolean refresh) {
+        this(profileId, maxAgeDays, country, state, locations, scope, remoteOk, includeGlobalRemote,
+                includeSeniorRoles, refresh, null);
+    }
 }

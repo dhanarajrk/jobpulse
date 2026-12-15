@@ -15,7 +15,13 @@ public record AiProperties(
         Duration cooldown,
         Map<String, Provider> endpoints) {
 
-    public record Provider(String baseUrl, String apiKey, String model, boolean supportsTools) {
+    /** {@code models}/{@code siteUrl}/{@code appName} are OpenRouter-only extras; null/blank elsewhere. */
+    public record Provider(String baseUrl, String apiKey, String model, boolean supportsTools,
+            List<String> models, String siteUrl, String appName) {
+
+        public Provider {
+            models = models == null ? List.of() : List.copyOf(models);
+        }
     }
 
     public AiProperties {

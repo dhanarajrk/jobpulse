@@ -2,6 +2,7 @@ package com.jobpulse.matching;
 
 import com.jobpulse.common.dto.TailorRequestDto;
 import com.jobpulse.common.dto.TailorResponseDto;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +15,15 @@ public class TailorController {
 
     public TailorController(TailorAgentService service) {
         this.service = service;
+    }
+
+    public record TailorStatus(String currentModel) {
+    }
+
+    @GetMapping("/internal/tailor/status")
+    public TailorStatus status() {
+        String current = service.currentModel();
+        return new TailorStatus(current == null ? "" : current);
     }
 
     @PostMapping("/internal/tailor")
