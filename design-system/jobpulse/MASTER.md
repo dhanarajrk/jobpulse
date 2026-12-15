@@ -24,18 +24,18 @@
 | On Secondary | `#0F172A` | `--color-on-secondary` |
 | Accent/CTA | `#0369A1` | `--color-accent` |
 | On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#EEF5FF` | `--color-background` |
+| Background | `#E8E4F6` | `--color-background` |
 | Foreground | `#0C4A6E` | `--color-foreground` |
-| Card | `rgba(255,255,255,0.68)` | `--color-card` |
+| Card | `rgba(255,255,255,0.62)` | `--color-card` |
 | Card Foreground | `#0C4A6E` | `--color-card-foreground` |
 | Muted | `#E7EFF5` | `--color-muted` |
 | Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `rgba(255,255,255,0.88)` | `--color-border` |
+| Border | `rgba(255,255,255,0.84)` | `--color-border` |
 | Destructive | `#B91C1C` | `--color-destructive` |
 | On Destructive | `#FFFFFF` | `--color-on-destructive` |
 | Ring | `#0369A1` | `--color-ring` |
 
-**Color Notes:** Light glassmorphism theme: blue actions, cool blue/lilac ambient background, and high-opacity white surfaces. Green is reserved for success.
+**Color Notes:** Light glassmorphism theme: blue actions, a lavender/sky/peach ambient mesh, translucent white surfaces, and dark readable text. Green is reserved for success.
 
 ### Typography
 
@@ -61,10 +61,10 @@
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `--glass-blur` | `18px` | Main surfaces and navigation |
-| `--glass-fill` | `rgba(255,255,255,0.68)` | Main panels and cards |
-| `--glass-border` | `rgba(255,255,255,0.88)` | Soft glass edge |
-| `--glass-shadow` | `0 16px 42px rgba(28,57,91,0.1), inset 0 1px 0 rgba(255,255,255,0.8)` | Layer separation |
+| `--glass-blur` | `20px` | Main surfaces and navigation |
+| `--glass-fill` | `rgba(255,255,255,0.62)` | Main panels and cards |
+| `--glass-border` | `rgba(255,255,255,0.84)` | Soft glass edge |
+| `--glass-shadow` | `0 16px 42px rgba(28,57,91,0.09), inset 0 1px 0 rgba(255,255,255,0.8)` | Layer separation |
 
 Keep blur on key surfaces only. Use a high-opacity fallback when backdrop filters are unsupported or reduced transparency is requested.
 
@@ -96,11 +96,11 @@ Use `.glass-primary` for the main action. Keep its blue background opaque enough
 
 ```css
 .glass-surface {
-  border: 1px solid rgba(255,255,255,0.88);
-  background: rgba(255,255,255,0.68);
-  box-shadow: 0 16px 42px rgba(28,57,91,0.1), inset 0 1px 0 rgba(255,255,255,0.8);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(255,255,255,0.84);
+  background: rgba(255,255,255,0.62);
+  box-shadow: 0 16px 42px rgba(28,57,91,0.09), inset 0 1px 0 rgba(255,255,255,0.8);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
 }
 ```
 
@@ -149,11 +149,11 @@ Keep form controls readable and nearly opaque even when surrounding panels are g
 
 **Style:** Glassmorphism (verified active style match: translucent layered surfaces with 10–20px blur and subtle edges)
 
-**Keywords:** light Apple-inspired UI, frosted white panels, soft blue/lilac ambient background, restrained depth, readable content-first layout
+**Keywords:** light Apple-inspired UI, translucent frosted panels, lavender/sky/peach ambient background, restrained depth, readable content-first layout
 
 **Best For:** Job search onboarding and data-entry flows where the glass is a surface treatment, not a substitute for hierarchy
 
-**Key Effects:** 18px backdrop blur on key panels, 68%-opacity white card fill, delicate white edge and soft shadow. Keep inputs mostly opaque. Use high-opacity fallbacks for unsupported/reduced transparency and honor reduced-motion preferences. Do not put small text over busy, transparent backdrops.
+**Key Effects:** 20px backdrop blur on key panels, 62%-opacity white card fill, delicate white edge and soft shadow. Keep inputs mostly opaque. Use high-opacity fallbacks for unsupported/reduced transparency and honor reduced-motion preferences. Do not put small text over busy, transparent backdrops.
 
 **Font:** Platform system UI (`-apple-system`, SF where available, Segoe UI on Windows); no remote font download.
 
