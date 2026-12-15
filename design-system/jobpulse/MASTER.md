@@ -26,11 +26,11 @@
 | On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
 | Background | `#DFE7F5` | `--color-background` |
 | Foreground | `#0C4A6E` | `--color-foreground` |
-| Card | `rgba(255,255,255,0.34)` | `--color-card` |
+| Card | `rgba(255,255,255,0.24)` | `--color-card` |
 | Card Foreground | `#0C4A6E` | `--color-card-foreground` |
 | Muted | `#E7EFF5` | `--color-muted` |
 | Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `rgba(255,255,255,0.66)` | `--color-border` |
+| Border | `rgba(255,255,255,0.78)` | `--color-border` |
 | Destructive | `#B91C1C` | `--color-destructive` |
 | On Destructive | `#FFFFFF` | `--color-on-destructive` |
 | Ring | `#0369A1` | `--color-ring` |
@@ -62,9 +62,9 @@
 | Token | Value | Usage |
 |-------|-------|-------|
 | `--glass-blur` | `24px` | Main panels; navigation uses 28px |
-| `--glass-fill` | `rgba(255,255,255,0.34)` | Main panels and cards |
-| `--glass-border` | `rgba(255,255,255,0.66)` | Specular glass edge |
-| `--glass-shadow` | `0 28px 80px rgba(45,55,92,0.16), 0 6px 24px rgba(75,107,150,0.08), inset specular highlights` | Layering and soft lens depth |
+| `--glass-fill` | `rgba(255,255,255,0.24)` | Main panels and cards |
+| `--glass-border` | `rgba(255,255,255,0.78)` | Pearlescent glass edge |
+| `--glass-shadow` | `0 28px 76px rgba(67,89,177,0.14), 0 10px 28px rgba(220,117,192,0.12), inset cyan/pink highlights` | Layering and refractive depth |
 
 Keep blur on key surfaces only. Use a high-opacity fallback when backdrop filters are unsupported or reduced transparency is requested.
 
@@ -96,15 +96,20 @@ Use `.glass-primary` for the main action. Keep its blue background opaque enough
 
 ```css
 .glass-surface {
-  border: 1px solid rgba(255,255,255,0.66);
-  background: radial-gradient(120% 150% at 0% 0%, rgba(255,255,255,0.68), transparent 58%),
-    linear-gradient(145deg, rgba(255,255,255,0.38), rgba(255,255,255,0.2));
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid transparent;
+  border-radius: 28px 34px 30px 32px;
+  background: radial-gradient(120% 140% at 4% 0%, rgba(255,255,255,0.62), transparent 50%) padding-box,
+    linear-gradient(135deg, rgba(138,196,255,0.22), rgba(255,255,255,0.24), rgba(255,207,231,0.22)) padding-box,
+    linear-gradient(135deg, #fff, #7bceff, #b7a0ff, #ffa7dc) border-box;
+  box-shadow: 0 28px 76px rgba(67,89,177,0.14), 0 10px 28px rgba(220,117,192,0.12),
+    inset 0 1px 0 rgba(255,255,255,0.96), inset 1px 0 0 rgba(127,202,255,0.46),
+    inset -1px -1px 0 rgba(242,154,218,0.42);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
 }
 ```
 
-Use the softer `.glass-surface-soft` for nested content. Keep body text dark and verify at least 4.5:1 contrast on the composited surface. Reserve the strongest translucency and lens-like highlights for navigation and large surfaces; keep forms readable. Respect reduced-transparency settings and include an opaque fallback.
+Use `.glass-surface-soft` for nested content. Keep card geometry rounded and predictable for job details, but make the material itself liquid through a translucent tinted body, a prismatic blue-violet-pink rim, bright specular edges, and a soft colored glow. Keep body text dark with at least 4.5:1 contrast. Preserve the rim in the reduced-transparency fallback while removing blur and using a high-opacity fill.
 
 ### Inputs
 
@@ -153,7 +158,7 @@ Keep form controls readable and nearly opaque even when surrounding panels are g
 
 **Best For:** Job search onboarding and data-entry flows where the glass is a surface treatment, not a substitute for hierarchy
 
-**Key Effects:** 24px blur on content panels and 28px on navigation, a 34%-opacity white base with layered specular gradients, 66%-white glass edges, and deep soft shadows. Keep inputs mostly opaque and content separate from decorative highlights. Use high-opacity fallbacks for unsupported/reduced transparency and honor reduced-motion preferences.
+**Key Effects:** 24px blur on content panels and 28px on navigation, a 24%-opacity tinted card base, cyan-violet-pink refractive edges, bright inner highlights, and colored soft shadows. Keep inputs mostly opaque and content separate from decorative highlights. Reduced-transparency and unsupported-browser fallbacks keep the luminous rim, remove blur, and use an opaque fill.
 
 **Font:** Platform system UI (`-apple-system`, SF where available, Segoe UI on Windows); no remote font download.
 
