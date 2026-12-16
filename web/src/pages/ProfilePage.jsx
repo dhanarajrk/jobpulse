@@ -6,6 +6,7 @@ import SkillsEditor from '../components/SkillsEditor'
 import StringChips from '../components/StringChips'
 import ContactFields from '../components/ContactFields'
 import { EducationEditor, ProjectsEditor, WorkHistoryEditor } from '../components/Entries'
+import Spinner from '../components/Spinner'
 
 function Section({ title, children, className = '' }) {
   return (
@@ -82,7 +83,13 @@ export default function ProfilePage() {
   }
 
   if (!profile) {
-    return <main className="mx-auto max-w-3xl p-8 text-slate-600">Loading profile…</main>
+    return (
+      <main className="mx-auto max-w-3xl p-8 text-slate-600">
+        <p role="status" className="flex items-center gap-2">
+          <Spinner className="size-5" /> Loading profile…
+        </p>
+      </main>
+    )
   }
 
   const set = (patch) => {
@@ -160,6 +167,7 @@ export default function ProfilePage() {
             disabled={saving}
             className="btn-secondary disabled:opacity-50"
           >
+            {saving && <Spinner className="size-4" />}
             {saving ? 'Saving…' : 'Save changes'}
           </button>
           <button
@@ -168,6 +176,7 @@ export default function ProfilePage() {
             disabled={searching}
             className="btn-primary disabled:opacity-50"
           >
+            {searching && <Spinner className="size-4 text-white" />}
             {searching ? 'Starting search…' : 'Find jobs'}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { deleteSavedSearch, getSavedSearches, updateSavedSearch } from '../api/client'
+import Spinner from '../components/Spinner'
 
 function formatDate(value) {
   return value ? new Date(value).toLocaleDateString() : 'Never'
@@ -7,6 +8,7 @@ function formatDate(value) {
 
 export default function SavedSearchesPage() {
   const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
 
@@ -14,6 +16,7 @@ export default function SavedSearchesPage() {
     getSavedSearches()
       .then((data) => setItems(Array.isArray(data) ? data : []))
       .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
   }, [])
 
   const act = async (id, action) => {
@@ -50,7 +53,13 @@ export default function SavedSearchesPage() {
         </p>
       )}
 
-      {items.length === 0 && !error && (
+      {loading && (
+        <p role="status" className="glass-surface flex items-center gap-2 rounded-2xl p-5 text-slate-700 sm:p-6">
+          <Spinner className="size-5" /> Loading saved searches…
+        </p>
+      )}
+
+      {!loading && items.length === 0 && !error && (
         <p className="glass-surface rounded-2xl p-5 text-slate-700 sm:p-6">
           No saved searches yet. Run a search and choose “Save this search” to get a daily digest of new jobs.
         </p>
@@ -76,6 +85,7 @@ export default function SavedSearchesPage() {
                 disabled={busyId === search.id}
                 className="glass-surface-soft min-h-11 rounded-xl px-3 py-2 text-sm text-slate-700 disabled:opacity-50"
               >
+                {busyId === search.id && <Spinner className="size-3.5" />}
                 {search.digestEnabled ? 'Pause' : 'Resume'}
               </button>
               <button

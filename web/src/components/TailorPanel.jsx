@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { getProfile, getTailorStatus, tailorJob, tailoredDownloadUrl, updateProfile, updateTailored } from '../api/client'
-import { atsPreview, suggestionsForBullet, verdictLabel } from '../pages/tailorView'
+import { atsPreview, beforeAtsPercent, suggestionsForBullet, verdictClass, verdictLabel } from '../pages/tailorView'
 import ContactFields from './ContactFields'
+import Spinner from './Spinner'
 
 const EMPTY_RESUME = { headline: '', summary: '', skills: [], experience: [], projects: [], education: [] }
 const TIMEOUT_MS = 90000
@@ -226,6 +227,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
           disabled={saving || loading}
           className="glass-primary disabled:opacity-50"
         >
+          {saving && <Spinner className="size-4 text-white" />}
           Save contact details and tailor
         </button>
       </section>
@@ -246,11 +248,16 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
           </>
         ) : (
           <div role="status" className="text-slate-600">
-            <p>Tailoring your resume for this job… this can take can take a minute or two on free models.</p>
+            <p className="flex items-center gap-2">
+              <Spinner className="size-5" />
+              Tailoring your resume for this job… this can take a minute or two on free models.
+            </p>
             <ol className="mt-2 list-disc space-y-1 pl-5 text-sm">
               <li>Checking your contact details…</li>
               <li>Gathering evidence: job description, your profile, match score…</li>
-              <li>Tailoring with {currentModel || 'AI'}…</li>
+              <li className="flex items-center gap-2">
+                <Spinner className="size-3.5" /> Tailoring with {currentModel || 'AI'}…
+              </li>
             </ol>
           </div>
         )}
@@ -259,13 +266,14 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
   }
 
   const keywords = result.keywords ?? {}
-  const keywordGroup = (title, items) => (
+  const tone = verdictClass(result.verdict, result.rating)
+  const keywordGroup = (title, items, chipClass) => (
     <div>
       <h4 className="mb-1 text-sm font-medium text-slate-700">{title}</h4>
       {items?.length ? (
         <p className="flex flex-wrap gap-1.5">
           {items.map((item) => (
-            <span key={item} className="glass-chip">{item}</span>
+            <span key={item} className={`glass-chip ${chipClass}`}>{item}</span>
           ))}
         </p>
       ) : (
@@ -286,27 +294,31 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
       )}
       {result.model && <p className="text-sm text-slate-600">Tailored by {result.model}</p>}
       {error && <p role="alert" className="glass-danger-surface rounded-xl p-3 text-red-800">{error}</p>}
-      {loading && <p role="status" className="text-sm text-slate-600">Regenerating…</p>}
+      {loading && (
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+          <Spinner className="size-4" /> Regenerating…
+        </p>
+      )}
 
       <div className="glass-surface-soft rounded-xl p-3">
         <h4 className="mb-2 text-sm font-medium text-slate-700">Before and after tailoring</h4>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Before — job match</p>
-            <p className="text-lg font-semibold">{Number(job?.score ?? 0).toFixed(1)} / 100</p>
-            <p className="text-xs text-slate-500">Original deterministic job score</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Before — ATS key matches</p>
+            <p className="text-lg font-semibold">{beforeAtsPercent(result, job)}%</p>
+            <p className="text-xs text-slate-500">Job-description keywords already in your original profile</p>
           </div>
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">After — keyword match</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">After — ATS key matches</p>
             <p className="text-lg font-semibold">{Number(result.atsMatchPercent ?? 0).toFixed(0)}%</p>
-            <p className="text-xs text-slate-500">Job-description skills found in the tailored resume</p>
+            <p className="text-xs text-slate-500">Job-description keywords found in the tailored resume</p>
           </div>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-lg font-semibold">{Number(result.rating ?? 0).toFixed(1)} / 10</span>
-        <span className="glass-chip">{verdictLabel(result.verdict)}</span>
+        <span className={`text-lg font-semibold ${tone}`}>{Number(result.rating ?? 0).toFixed(1)} / 10</span>
+        <span className={`glass-chip ${tone}`}>{verdictLabel(result.verdict)}</span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -330,9 +342,9 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
       </div>
 
       <div className="space-y-3">
-        {keywordGroup('Covered', keywords.covered)}
-        {keywordGroup('You could add: you have evidence', keywords.addable)}
-        {keywordGroup('Not in your profile', keywords.notInProfile)}
+        {keywordGroup('Covered', keywords.covered, 'skill-matched')}
+        {keywordGroup('You could add: you have evidence', keywords.addable, 'skill-addable')}
+        {keywordGroup('Not in your profile', keywords.notInProfile, 'skill-missing')}
       </div>
 
       <div className="space-y-4 border-t border-slate-200 pt-4">
@@ -403,6 +415,7 @@ export default function TailorPanel({ searchId, job, profileId, cachedResult = n
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={saveEdits} disabled={saving || loading} className="glass-primary disabled:opacity-50">
+            {saving && <Spinner className="size-4 text-white" />}
             {saving ? 'Saving…' : 'Save edits'}
           </button>
           {saved && <span className="text-sm text-green-700">Saved</span>}

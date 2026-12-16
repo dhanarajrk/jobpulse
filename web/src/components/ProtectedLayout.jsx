@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { getMe, logout } from '../api/client'
+import Spinner from './Spinner'
 
 export default function ProtectedLayout() {
   const navigate = useNavigate()
@@ -25,7 +26,13 @@ export default function ProtectedLayout() {
     return <Navigate to="/login" replace />
   }
   if (!user) {
-    return <main className="mx-auto max-w-xl p-8 text-slate-600">Checking your sign-in…</main>
+    return (
+      <main className="mx-auto max-w-xl p-8 text-slate-600">
+        <p role="status" className="flex items-center gap-2">
+          <Spinner className="size-5" /> Checking your sign-in…
+        </p>
+      </main>
+    )
   }
 
   const signOut = async () => {

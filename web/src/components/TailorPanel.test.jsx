@@ -19,6 +19,7 @@ const agentResult = {
   strengths: ['Strong Java'],
   gaps: ['No Kubernetes'],
   atsMatchPercent: 82,
+  beforeAtsMatchPercent: 41,
   keywords: { covered: ['Java'], addable: ['Spring Boot'], notInProfile: ['Kubernetes'] },
   resume: {
     headline: 'Software Engineer 1 | Java',
@@ -71,9 +72,10 @@ describe('TailorPanel', () => {
     panel({ cachedResult: agentResult })
 
     expect(screen.getByText('7.5 / 10')).toBeInTheDocument()
-    expect(screen.getByText('Before — job match')).toBeInTheDocument()
-    expect(screen.getByText('60.0 / 100')).toBeInTheDocument()
-    expect(screen.getByText('After — keyword match')).toBeInTheDocument()
+    expect(screen.getByText('7.5 / 10')).toHaveClass('verdict-apply')
+    expect(screen.getByText('Before — ATS key matches')).toBeInTheDocument()
+    expect(screen.getByText('41%')).toBeInTheDocument()
+    expect(screen.getByText('After — ATS key matches')).toBeInTheDocument()
     expect(screen.getByText('82%')).toBeInTheDocument()
     expect(screen.getByText('Tailored by openrouter (google/gemma-4-31b-it:free)')).toBeInTheDocument()
     expect(screen.getByText('Apply')).toBeInTheDocument()
@@ -85,7 +87,9 @@ describe('TailorPanel', () => {
     expect(screen.getByText('You could add: you have evidence')).toBeInTheDocument()
     expect(screen.getByText('Not in your profile')).toBeInTheDocument()
     expect(screen.getByText('Spring Boot')).toBeInTheDocument()
+    expect(screen.getByText('Spring Boot')).toHaveClass('skill-addable')
     expect(screen.getByText('Kubernetes')).toBeInTheDocument()
+    expect(screen.getByText('Kubernetes')).toHaveClass('skill-missing')
     expect(screen.getByText('Add a number if true (users, team size).')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'How an ATS reads it' })).toBeInTheDocument()
     expect(screen.getByText((content, el) => el.tagName === 'PRE' && content.includes('SUMMARY'))).toBeInTheDocument()
@@ -102,7 +106,9 @@ describe('TailorPanel', () => {
 
     expect(screen.getByText('basic version (AI unavailable)')).toBeInTheDocument()
     expect(screen.getByText('6.0 / 10')).toBeInTheDocument()
+    expect(screen.getByText('6.0 / 10')).toHaveClass('verdict-changes')
     expect(screen.getByText('Apply with changes')).toBeInTheDocument()
+    expect(screen.getByText('Apply with changes')).toHaveClass('verdict-changes')
     expect(tailorJob).not.toHaveBeenCalled()
   })
 

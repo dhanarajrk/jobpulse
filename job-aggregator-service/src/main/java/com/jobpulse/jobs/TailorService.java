@@ -149,7 +149,8 @@ public class TailorService {
 
     private static TailorResponseDto withId(TailorResponseDto response, String tailorId) {
         return new TailorResponseDto(tailorId, response.rating(), response.verdict(), response.strengths(),
-                response.gaps(), response.atsMatchPercent(), response.keywords(), response.resume(),
+                response.gaps(), response.atsMatchPercent(), response.beforeAtsMatchPercent(), response.keywords(),
+                response.resume(),
                 response.metricSuggestions(), response.toolTrace(), response.mode(), response.model());
     }
 }

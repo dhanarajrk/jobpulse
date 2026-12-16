@@ -132,7 +132,8 @@ public class TailorPostProcessor {
         double rating = clampedRating(modelRating, breakdown);
         KeywordMatcher.Result coverage = keywordMatcher.match(KeywordMatcher.resumeText(capped), keywords, profile);
         return new TailorResponseDto("", rating, verdictFor(rating), strengths, gaps, coverage.atsMatchPercent(),
-                coverage.toKeywords(), capped, metricSuggestions(capped), List.of(), mode);
+                keywordMatcher.beforePercent(keywords, profile),
+                coverage.toKeywords(), capped, metricSuggestions(capped), List.of(), mode, null);
     }
 
     static double deterministicRating(ScoreBreakdownDto breakdown) {

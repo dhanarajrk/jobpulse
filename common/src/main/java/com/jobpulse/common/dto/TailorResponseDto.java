@@ -12,6 +12,7 @@ public record TailorResponseDto(
         List<String> strengths,
         List<String> gaps,
         int atsMatchPercent,
+        int beforeAtsMatchPercent,
         Keywords keywords,
         Resume resume,
         List<MetricSuggestion> metricSuggestions,
@@ -30,17 +31,17 @@ public record TailorResponseDto(
         model = model == null || model.isBlank() ? null : model.strip();
     }
 
-    /** Pre-model callers: unknown model, shown as absent in the UI. */
+    /** Pre-model callers: unknown model and no measured before percent (0), shown as absent in the UI. */
     public TailorResponseDto(String tailorId, double rating, String verdict, List<String> strengths,
             List<String> gaps, int atsMatchPercent, Keywords keywords, Resume resume,
             List<MetricSuggestion> metricSuggestions, List<ToolTrace> toolTrace, String mode) {
-        this(tailorId, rating, verdict, strengths, gaps, atsMatchPercent, keywords, resume,
+        this(tailorId, rating, verdict, strengths, gaps, atsMatchPercent, 0, keywords, resume,
                 metricSuggestions, toolTrace, mode, null);
     }
 
     public TailorResponseDto withResume(Resume newResume) {
-        return new TailorResponseDto(tailorId, rating, verdict, strengths, gaps, atsMatchPercent, keywords,
-                newResume, metricSuggestions, toolTrace, mode, model);
+        return new TailorResponseDto(tailorId, rating, verdict, strengths, gaps, atsMatchPercent,
+                beforeAtsMatchPercent, keywords, newResume, metricSuggestions, toolTrace, mode, model);
     }
 
     public record Keywords(List<String> covered, List<String> addable, List<String> notInProfile) {

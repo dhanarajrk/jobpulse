@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getResumeAiStatus, uploadResume } from '../api/client'
+import Spinner from '../components/Spinner'
 
 const MAX_BYTES = 5 * 1024 * 1024
 const ALLOWED_EXTENSIONS = ['pdf', 'docx']
@@ -147,9 +148,16 @@ export default function UploadPage() {
               <div className="h-full bg-sky-700 transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${progress}%` }} />
             </div>
             <ol className="mt-3 space-y-2 text-sm leading-5 text-slate-600">
-              <li>{progress >= 100 ? '✓' : '…'} Uploading file… {progress}%</li>
-              <li>{progress >= 100 ? '…' : 'Waiting —'} Reading PDF/DOCX text on the server (Apache PDFBox / POI)…</li>
-              <li>
+              <li className="flex items-center gap-2">
+                {progress >= 100 ? <span aria-hidden="true">✓</span> : <Spinner className="size-4" />}
+                Uploading file… {progress}%
+              </li>
+              <li className="flex items-center gap-2">
+                {progress >= 100 ? <Spinner className="size-4" /> : <span aria-hidden="true">Waiting —</span>}
+                Reading PDF/DOCX text on the server (Apache PDFBox / POI)…
+              </li>
+              <li className="flex items-center gap-2">
+                <Spinner className="size-4" />
                 {aiStatus?.enabled === false
                   ? 'Parsing with rule-based parser…'
                   : `Parsing with ${aiStatus?.currentProvider || 'AI'}…`}

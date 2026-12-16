@@ -118,6 +118,8 @@ describe('ResultsPage streaming', () => {
 
     act(() => stream.emit('jobs', { source: 'good', jobs: [job('a', 'Older Lower', 50, 2)] }))
     expect(screen.getByText('Older Lower')).toBeInTheDocument()
+    expect(screen.getByText((text, el) => el.classList.contains('skill-matched') && text.includes('Java'))).toBeInTheDocument()
+    expect(screen.getByText((text, el) => el.classList.contains('skill-missing') && text.includes('Docker'))).toBeInTheDocument()
 
     act(() => stream.emit('source_error', { source: 'failing', message: 'boom' }))
     expect(screen.getByText(/failing: boom/)).toBeInTheDocument()
@@ -157,7 +159,7 @@ describe('ResultsPage streaming', () => {
   })
 
   it('shows the portal links panel', async () => {
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={['/results/search-1']}>
         <Routes>
           <Route path="/results/:searchId" element={<ResultsPage />} />
@@ -169,6 +171,8 @@ describe('ResultsPage streaming', () => {
       'href',
       'https://www.linkedin.com/jobs/search/?keywords=Java',
     )
+    expect(screen.getByRole('heading', { name: /Search on portals/ })).toBeInTheDocument()
+    expect(container.querySelector('span[style*="rgb(10, 102, 194)"]')).toHaveTextContent('in')
   })
 
   it('sends nothing to tailor before the click, and a second click shows the cached result', async () => {

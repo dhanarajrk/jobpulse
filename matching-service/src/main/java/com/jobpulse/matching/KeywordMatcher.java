@@ -58,6 +58,11 @@ public class KeywordMatcher {
         return new Result(percent, covered, addable, notInProfile);
     }
 
+    /** Same-denominator "before" percent: JD keywords already present in the original profile text. */
+    public int beforePercent(List<String> keywords, TailorProfileDto profile) {
+        return match(profileText(profile), keywords, profile).atsMatchPercent();
+    }
+
     public int count(String text, String keyword) {
         if (text == null || keyword == null || keyword.isBlank()) {
             return 0;

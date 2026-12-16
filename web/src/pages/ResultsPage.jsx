@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createSavedSearch, createSearch, getDeepLinks, getProfile, getSearchResults, searchStreamUrl } from '../api/client'
 import { applyResultsView, mergeJobs, portalLinks, postedAgo, sourceTag } from './resultsView'
 import TailorPanel from '../components/TailorPanel'
+import Spinner from '../components/Spinner'
+import { PortalIcon, SearchIcon } from '../components/PortalIcon'
 
 function ScoreRing({ score }) {
   const value = Math.max(0, Math.min(100, Math.round(score ?? 0)))
@@ -42,23 +44,27 @@ function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }
         {(job.matchedSkills?.length > 0 || job.missingSkills?.length > 0) && (
           <p className="flex flex-wrap gap-1.5">
             {(job.matchedSkills ?? []).map((skill) => (
-              <span key={`m-${skill}`} className="glass-chip">
+              <span key={`m-${skill}`} className="glass-chip skill-matched">
+                <span aria-hidden="true">✓ </span>
                 {skill}
               </span>
             ))}
             {(job.missingSkills ?? []).map((skill) => (
-              <span key={`x-${skill}`} className="glass-chip">
+              <span key={`x-${skill}`} className="glass-chip skill-missing">
+                <span aria-hidden="true">✕ </span>
                 {skill}
               </span>
             ))}
           </p>
         )}
         {job.reasons?.length > 0 && <p className="text-xs text-slate-500">{job.reasons.join(' · ')}</p>}
-        <p className="text-xs text-slate-500">
-          Search this title on:{' '}
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+          <SearchIcon className="size-3.5 text-[#5b4fd6]" />
+          <span>Search this title on:</span>{' '}
           {portalLinks(job, freshnessDays).map((link, i) => (
-            <span key={link.name}>
-              {i > 0 && ' · '}
+            <span key={link.name} className="inline-flex items-center gap-1">
+              {i > 0 && <span aria-hidden="true">·</span>}
+              <PortalIcon name={link.name} />
               <a href={link.url} target="_blank" rel="noopener noreferrer" className="underline">
                 {link.name}
               </a>
@@ -114,6 +120,7 @@ export default function ResultsPage() {
   const [saveName, setSaveName] = useState('')
   const [saveDigest, setSaveDigest] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [saved, setSaved] = useState(false)
   const [titles, setTitles] = useState([])
   // Tailor results cached per job in this page; reopening a panel reuses them with no new run (spec 14.1).
@@ -231,8 +238,9 @@ export default function ResultsPage() {
   }
 
   const refresh = async (useViewParams = false) => {
-    if (!search) return
+    if (!search || refreshing) return
     setError('')
+    setRefreshing(true)
     try {
       const { searchId: nextId } = await createSearch({
         profileId: search.profileId,
@@ -250,6 +258,8 @@ export default function ResultsPage() {
       navigate(`/results/${nextId}`)
     } catch (e) {
       setError(e.message)
+    } finally {
+      setRefreshing(false)
     }
   }
 
@@ -265,9 +275,10 @@ export default function ResultsPage() {
         <button
           type="button"
           onClick={() => refresh()}
-          disabled={!search}
+          disabled={!search || refreshing}
           className="glass-primary disabled:opacity-50"
         >
+          {refreshing && <Spinner className="size-4 text-white" />}
           Refresh
         </button>
       </header>
@@ -307,6 +318,7 @@ export default function ResultsPage() {
               disabled={!search || saving || !saveName.trim()}
               className="glass-primary disabled:opacity-50"
             >
+              {saving && <Spinner className="size-4 text-white" />}
               Save this search
             </button>
           </form>
@@ -330,9 +342,11 @@ export default function ResultsPage() {
               </span>
             )
           }
+          const loading = !finished && status?.state !== 'done'
           return (
-            <span key={name} className="glass-chip">
-              {name}: {finished || status?.state === 'done' ? 'done' : 'loading…'} ({count})
+            <span key={name} className="glass-chip inline-flex items-center gap-1.5">
+              {loading && <Spinner className="size-3.5" />}
+              {name}: {loading ? 'loading…' : 'done'} ({count})
             </span>
           )
         })}
@@ -385,8 +399,10 @@ export default function ResultsPage() {
             <button
               type="button"
               onClick={() => refresh(true)}
-              className="glass-primary text-sm"
+              disabled={refreshing}
+              className="glass-primary text-sm disabled:opacity-50"
             >
+              {refreshing && <Spinner className="size-4 text-white" />}
               Search
             </button>
             <span className="pb-2 text-xs text-slate-500">
@@ -398,11 +414,14 @@ export default function ResultsPage() {
 
       {links.length > 0 && (
         <section className="glass-surface rounded-2xl p-4 sm:p-5">
-          <h2 className="mb-2 font-semibold">Search on portals</h2>
+          <h2 className="mb-2 flex items-center gap-2 font-semibold">
+            <SearchIcon /> Search on portals
+          </h2>
           <ul className="flex flex-wrap gap-2">
             {links.map((link) => (
               <li key={link.portal}>
-                <a href={link.url} target="_blank" rel="noopener noreferrer" className="glass-chip inline-flex items-center">
+                <a href={link.url} target="_blank" rel="noopener noreferrer" className="glass-chip inline-flex items-center gap-1.5">
+                  <PortalIcon name={link.portal} />
                   {link.portal}
                 </a>
               </li>
@@ -441,7 +460,9 @@ export default function ResultsPage() {
           </p>
         )}
         {!finished && visible.length === 0 && (
-          <p className="text-center text-slate-500">Searching sources… results appear as each source finishes.</p>
+          <p role="status" className="flex items-center justify-center gap-2 text-center text-slate-500">
+            <Spinner className="size-5" /> Searching sources… results appear as each source finishes.
+          </p>
         )}
       </section>
     </main>

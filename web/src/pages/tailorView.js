@@ -4,6 +4,26 @@ export function verdictLabel(verdict) {
   return { APPLY: 'Apply', APPLY_WITH_CHANGES: 'Apply with changes', SKIP: 'Skip' }[verdict] ?? verdict ?? ''
 }
 
+/** Tone class for the /10 rating + verdict (backend thresholds: >=7 APPLY, >=5 changes, else SKIP). */
+export function verdictClass(verdict, rating) {
+  const key =
+    verdict ?? (Number(rating) >= 7 ? 'APPLY' : Number(rating) >= 5 ? 'APPLY_WITH_CHANGES' : 'SKIP')
+  return { APPLY: 'verdict-apply', APPLY_WITH_CHANGES: 'verdict-changes', SKIP: 'verdict-skip' }[key] ?? 'verdict-changes'
+}
+
+/**
+ * Before-tailoring ATS % on the same basis as the after percent. Uses the backend value when present;
+ * older cached payloads (no before field) fall back to matched / (matched + missing) required skills.
+ */
+export function beforeAtsPercent(result, job) {
+  const before = Number(result?.beforeAtsMatchPercent)
+  if (Number.isFinite(before) && before > 0) return Math.round(before)
+  const matched = job?.matchedSkills?.length ?? 0
+  const total = matched + (job?.missingSkills?.length ?? 0)
+  if (total > 0 && matched > 0) return Math.round((100 * matched) / total)
+  return Number.isFinite(before) ? Math.round(before) : 0
+}
+
 function years(entry) {
   const parts = [entry.startYear, entry.endYear].filter((v) => v !== null && v !== undefined && v !== '')
   return parts.join(' - ')

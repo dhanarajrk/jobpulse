@@ -65,6 +65,13 @@ class KeywordMatcherTest {
     }
 
     @Test
+    void beforePercentCountsKeywordsAlreadyInOriginalProfile() {
+        // Java + Spring Boot are in the profile text, Kubernetes is not: 2 of 3, same denominator as "after".
+        assertEquals(67, matcher.beforePercent(List.of("Java", "Spring Boot", "Kubernetes"), profile()));
+        assertEquals(100, matcher.beforePercent(List.of("Java"), profile()));
+    }
+
+    @Test
     void keywordAppearsAtMostThreeTimesInTailoredResume() {
         TailorDraftJson draft = new TailorDraftJson(6.0, List.of("Strong Java"), List.of(),
                 new TailorDraftJson.DraftResume("x", "Summary text",

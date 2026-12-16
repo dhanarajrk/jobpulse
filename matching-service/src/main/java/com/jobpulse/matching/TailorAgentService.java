@@ -183,7 +183,8 @@ public class TailorAgentService {
     private TailorResponseDto finish(TailorResponseDto response, TailorTools tools, String modelLabel) {
         Metrics.increment(meters, "tailor_runs_total", "mode", response.mode());
         return new TailorResponseDto(UUID.randomUUID().toString(), response.rating(), response.verdict(),
-                response.strengths(), response.gaps(), response.atsMatchPercent(), response.keywords(),
+                response.strengths(), response.gaps(), response.atsMatchPercent(), response.beforeAtsMatchPercent(),
+                response.keywords(),
                 response.resume(), response.metricSuggestions(), tools.trace(), response.mode(), modelLabel);
     }
 
