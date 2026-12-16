@@ -29,9 +29,21 @@ PII-stripped resume text; contact details are extracted locally and never sent.
   the chain is empty and parsing is entirely rule-based.
 - HTTP 429, a timeout, or an open circuit starts a five-minute cooldown for that provider.
   Invalid JSON gets one retry on the same provider, then the chain moves on.
-- The whole chain has a 15-second budget. Each provider call has a 10-second timeout and two
-  retries, all enforced through Resilience4j.
+- Resume parsing has a 55-second chain budget and 45-second per-provider timeout, enforced
+  through Resilience4j. OpenRouter retries HTTP 429/503 twice with exponential backoff.
 - `ai.endpoints.*.supports-tools` is `false` by default. The resume parser does not use tools.
+- **OpenRouter fallback array (verified against OpenRouter's model-fallbacks docs):** when
+  `ai.endpoints.openrouter.models` is set, requests send `model` = first entry plus the full
+  `models` array, so OpenRouter fails over server-side on rate-limit/downtime within one request.
+  `Authorization: Bearer …`, `HTTP-Referer` (`site-url`, env `OPENROUTER_SITE_URL`) and `X-Title`
+  (`app-name`, env `OPENROUTER_APP_NAME`) headers are sent. Whole-request HTTP 429/503 retries
+  with exponential backoff (500 ms doubling, 3 attempts), then the chain cooldown applies.
+  Resume parsing and tailoring use `gemma-4-31b-it:free > openrouter/free`
+  (the defaults are free; a paid `OPENROUTER_MODEL` override can incur charges). When set,
+  `OPENROUTER_MODEL` is prepended to the array. Tailoring runs OpenRouter single-shot JSON via `OpenRouterTailorModel` (Spring AI's
+  `OpenAiChatModel` cannot send the `models` array, and free-model tool support is unverified),
+  so `OPENROUTER_SUPPORTS_TOOLS` does not gate it. No streaming or vision path exists in the
+  app (tailor endpoint is synchronous JSON; resumes are text-extracted), so none was added.
 
 ### Tailor agent (Phase 2, task C1) — Spring AI verification, 2026-12-12
 

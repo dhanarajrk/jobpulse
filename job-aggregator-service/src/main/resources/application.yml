@@ -39,6 +39,7 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:redis}
+      timeout: 2s
 
 jobpulse:
   required-secrets: INTERNAL_API_KEY,REDIS_PASSWORD,RABBITMQ_PASSWORD_AGGREGATOR

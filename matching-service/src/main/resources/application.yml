@@ -25,18 +25,22 @@ jobpulse:
   internal-key: ${INTERNAL_API_KEY:}
 
 # Tailor agent only (spec 8/14): same env keys as resume parsing plus per-provider supports-tools.
-# A provider is used only when enabled, key+model set, and supports-tools=true. Gemini uses its
-# OpenAI-compatible endpoint (see docs/api.md) so one client class serves all four providers.
+# A provider is used when enabled with key+model set. Gemini endpoints on the native Google
+# host use single-shot structured JSON (no tool calls); every other provider needs supports-tools=true.
 ai:
   enabled: ${AI_ENABLED:false}
-  # Priority: gemini(gemini-3.8-flash) > groq(gpt-oss-120b) > groq-qwen(qwen3.8-27b) > gemini-lite(gemini-3.5-flash-lite).
-  # All IDs verified live on the providers' /models lists. Unset keys or rate limits fall back deterministically.
-  # NOTE: Gemini tool calls can fail (thought_signature not preserved via the OpenAI-compatible endpoint);
-  # the chain then continues to Groq. Set GEMINI_SUPPORTS_TOOLS=false to skip Gemini entirely.
-  providers: ${MATCHING_AI_PROVIDERS:gemini,groq,groq-qwen,gemini-lite}
+  # Priority: openrouter(free fallback array) > gemini-lite(gemini-3.5-flash-lite)
+  # > gemini(gemini-3.8-flash) > groq(gpt-oss-120b) > groq-qwen(qwen3.8-27b). All IDs verified live on
+  # the providers' /models lists. Unset keys or rate limits fall back deterministically. Gemini runs
+  # on the native API without tool calls (schema-constrained JSON in one shot), so the
+  # thought_signature failure of the OpenAI-compatible tool path does not apply;
+  # GEMINI_SUPPORTS_TOOLS only gates a hypothetical OpenAI-compatible Gemini base-url. OpenRouter
+  # likewise runs single-shot JSON (no tool calls) with a server-side `models` fallback array
+  # inside one request — the TPM relief valve when Gemini/Groq rate-limit mid-run.
+  providers: ${MATCHING_AI_PROVIDERS:openrouter,gemini-lite,gemini,groq,groq-qwen}
   endpoints:
     gemini:
-      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      base-url: https://generativelanguage.googleapis.com/v1beta
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3.8-flash}
       supports-tools: ${GEMINI_SUPPORTS_TOOLS:false}
@@ -51,7 +55,7 @@ ai:
       model: ${GROQ_QWEN_MODEL:qwen/qwen3.8-27b}
       supports-tools: ${GROQ_SUPPORTS_TOOLS:true}
     gemini-lite:
-      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      base-url: https://generativelanguage.googleapis.com/v1beta
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_LITE_MODEL:gemini-3.5-flash-lite}
       supports-tools: ${GEMINI_SUPPORTS_TOOLS:false}
@@ -63,7 +67,13 @@ ai:
     openrouter:
       base-url: https://openrouter.ai/api/v1
       api-key: ${OPENROUTER_API_KEY:}
+      # Optional override: prepended to the fallback array below when set.
       model: ${OPENROUTER_MODEL:}
+      models:
+        - google/gemma-4-31b-it:free
+        - openrouter/free
+      site-url: ${OPENROUTER_SITE_URL:http://localhost:5173}
+      app-name: ${OPENROUTER_APP_NAME:JobPulse}
       supports-tools: ${OPENROUTER_SUPPORTS_TOOLS:false}
 
 management:

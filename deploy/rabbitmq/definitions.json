@@ -6,17 +6,17 @@
   ],
   "users": [
     {"name": "jobpulse_admin", "password_hash": "wnD7B5K5q6fPInZ0iDIOZ9mzk9VyTel8aQ3f0ZGc9xaSbud8", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": ["administrator"], "limits": {}},
-    {"name": "jobpulse_auth", "password_hash": "XyHxn42UDLlTRp9UWbbtvP2tOlHu2+RDCm2CtuDFLuxzRWWJ", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
-    {"name": "jobpulse_resume", "password_hash": "NIeHpzphtK9fzq8SlswK2FQ+45H/5NNRTxxun3ZYJ4EhsFLA", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
-    {"name": "jobpulse_notify", "password_hash": "xq66KnM2LctQfTuXvQ/SxR6Itxr3XXwxZG2J6FF8LZxo6lei", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
-    {"name": "jobpulse_aggregator", "password_hash": "5j9RwHHnOw3/8TmVjuIQYmn0qgy3q4ZEHyZ+3/UZAy1E+57k", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}}
+    {"name": "jobpulse_auth", "password_hash": "04RRvodRMFKALhIfymFqN2DRKaHmkNa19URgOXfqIJxENuRu", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
+    {"name": "jobpulse_resume", "password_hash": "b8Bi2oyJ0EuMuXkC+i5VD0rhTUKcMlQvb4f9Oz9WFM/RVkiw", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
+    {"name": "jobpulse_notify", "password_hash": "O3FBKmHEItSbc5Y+BbbNJ9OACuVACRDnIDG9LLa85cnJxcRL", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}},
+    {"name": "jobpulse_aggregator", "password_hash": "HgcuANZxUFiCiD/JMpO67krDMf9qa1cKGZ+YfkIWPgvsCc0W", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": [], "limits": {}}
   ],
   "permissions": [
     {"user": "jobpulse_admin", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*"},
     {"user": "jobpulse_auth", "vhost": "/", "configure": "^jobfinder\\.events$", "write": "^jobfinder\\.events$", "read": "^$"},
-    {"user": "jobpulse_resume", "vhost": "/", "configure": "^(resume\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|resume\\.user-deleted(\\.dlq)?)$", "read": "^(resume\\.user-deleted|jobfinder\\.events)$"},
-    {"user": "jobpulse_notify", "vhost": "/", "configure": "^(notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?)$", "read": "^(notify\\.user-deleted|digest\\.requested|email\\.send|jobfinder\\.events)$"},
-    {"user": "jobpulse_aggregator", "vhost": "/", "configure": "^(aggregator\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|aggregator\\.user-deleted(\\.dlq)?)$", "read": "^(aggregator\\.user-deleted|jobfinder\\.events)$"}
+    {"user": "jobpulse_resume", "vhost": "/", "configure": "^(resume\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|resume\\.user-deleted(\\.dlq)?)$", "read": "^(resume\\.user-deleted|jobfinder\\.(events|dlx))$"},
+    {"user": "jobpulse_notify", "vhost": "/", "configure": "^(notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|notify\\.user-deleted(\\.dlq)?|digest\\.requested(\\.dlq)?|email\\.send(\\.dlq)?)$", "read": "^(notify\\.user-deleted|digest\\.requested|email\\.send|jobfinder\\.(events|dlx))$"},
+    {"user": "jobpulse_aggregator", "vhost": "/", "configure": "^(aggregator\\.user-deleted(\\.dlq)?|jobfinder\\.(events|dlx))$", "write": "^(jobfinder\\.(events|dlx)|aggregator\\.user-deleted(\\.dlq)?)$", "read": "^(aggregator\\.user-deleted|jobfinder\\.(events|dlx))$"}
   ],
   "exchanges": [
     {"name": "jobfinder.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},

@@ -56,7 +56,7 @@ jobpulse:
   resume:
     parse-pool-size: ${RESUME_PARSE_POOL_SIZE:2}
     parse-queue-size: ${RESUME_PARSE_QUEUE_SIZE:8}
-    parse-timeout: ${RESUME_PARSE_TIMEOUT:30s}
+    parse-timeout: ${RESUME_PARSE_TIMEOUT:75s}
   auth:
     issuer: ${JWT_ISSUER:jobpulse}
     audience: ${JWT_AUDIENCE:job-finder}
@@ -69,11 +69,14 @@ jobpulse:
 
 ai:
   enabled: ${AI_ENABLED:false}
-  # Priority: gemini-lite(gemini-3.5-flash-lite) > groq(gpt-oss-20b) > gemini(gemini-3.8-flash).
-  # All IDs verified live on the providers' /models lists; unset keys or rate limits fall back to rule-based parsing.
-  providers: ${RESUME_AI_PROVIDERS:gemini-lite,groq,gemini}
-  chain-budget: 15s
-  provider-timeout: 12s
+  # Priority: openrouter(free fallback array) > gemini-lite(gemini-3.5-flash-lite) > groq(gpt-oss-20b)
+  # > gemini(gemini-3.8-flash). All IDs verified live on the providers' /models lists; unset keys
+  # or rate limits fall back to rule-based parsing. OpenRouter is tried first (TPM relief): its
+  # `models` array fails over server-side inside one request. Free models are slow, so the
+  # per-provider timeout and chain budget are generous; a 429/503/408 rotates to the next provider.
+  providers: ${RESUME_AI_PROVIDERS:openrouter,gemini-lite,groq,gemini}
+  chain-budget: 55s
+  provider-timeout: 45s
   cooldown: 5m
   endpoints:
     gemini-lite:
@@ -94,7 +97,13 @@ ai:
     openrouter:
       base-url: https://openrouter.ai/api/v1
       api-key: ${OPENROUTER_API_KEY:}
+      # Optional override: prepended to the fallback array below when set.
       model: ${OPENROUTER_MODEL:}
+      models:
+        - google/gemma-4-31b-it:free
+        - openrouter/free
+      site-url: ${OPENROUTER_SITE_URL:http://localhost:5173}
+      app-name: ${OPENROUTER_APP_NAME:JobPulse}
       supports-tools: false
     gemini:
       base-url: https://generativelanguage.googleapis.com/v1beta

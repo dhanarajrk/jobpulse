@@ -17,3 +17,15 @@ lever:
   - jumpcloud
   - drivetrain
   # - example-company # placeholder — verify the site slug before use
+ashby:
+  - linear
+  - ramp
+  - mercury
+  - replit
+  - vercel
+  - notion
+  - substack
+  - railway
+  - attio
+  - posthog
+  - resend
