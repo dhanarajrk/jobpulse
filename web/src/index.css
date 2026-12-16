@@ -143,6 +143,18 @@ body {
   padding: 24px;
 }
 
+/* Modal card: theme glass — translucent lavender fill + blur/saturate over the blurred page. */
+.modal-card {
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(232, 226, 255, 0.55));
+  box-shadow:
+    0 24px 60px rgba(91, 79, 214, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
 .glass-nested {
   border: 1px solid rgba(91, 79, 214, 0.1);
   border-radius: 16px;
@@ -205,6 +217,32 @@ body {
   color: #9d174d;
 }
 
+/* Application status dropdown colours (Applications page) */
+.status-select {
+  cursor: pointer;
+  font-weight: 600;
+}
+.status-waiting {
+  border-color: rgba(217, 119, 6, 0.5);
+  background: rgba(245, 158, 11, 0.16);
+  color: #92400e;
+}
+.status-interviewing {
+  border-color: rgba(91, 79, 214, 0.45);
+  background: rgba(91, 79, 214, 0.14);
+  color: #3730a3;
+}
+.status-selected {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #065f46;
+}
+.status-not-selected {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.12);
+  color: #9f1239;
+}
+
 @keyframes jp-spin {
   to {
     transform: rotate(360deg);
@@ -214,6 +252,40 @@ body {
 .spinner {
   animation: jp-spin 0.8s linear infinite;
   transform-origin: center;
+}
+
+@keyframes jp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Page/list entrance; the reduced-motion block below makes it instant. */
+.rise {
+  animation: jp-rise 0.45s ease both;
+}
+
+@keyframes jp-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Mark-applied tick: draws in on hover, stays drawn while marked. */
+.tick-btn .tick-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+
+.tick-btn:hover .tick-check,
+.tick-btn.marked .tick-check {
+  animation: jp-tick 0.35s ease-out forwards;
 }
 
 .glass-surface-soft {

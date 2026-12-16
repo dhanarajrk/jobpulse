@@ -128,12 +128,168 @@ public class TailorPostProcessor {
                 : " | " + String.join(" · ", flatSkills.stream().limit(3).toList()));
         TailorResponseDto.Resume withHeadline = new TailorResponseDto.Resume(headline, resume.summary(),
                 resume.skills(), resume.experience(), resume.projects(), resume.education());
-        TailorResponseDto.Resume capped = capKeywords(withHeadline, keywords);
+        // No-regression guarantee: the rewrite (and bullet cleanup) must not lose keywords the
+        // original profile already evidences, otherwise "After" reads lower than "Before".
+        TailorResponseDto.Resume ensured = restoreLostBullets(ensureKeywordSkills(withHeadline, profile, keywords),
+                profile, keywords);
+        TailorResponseDto.Resume capped = capKeywords(ensured, keywords);
         double rating = clampedRating(modelRating, breakdown);
         KeywordMatcher.Result coverage = keywordMatcher.match(KeywordMatcher.resumeText(capped), keywords, profile);
+        int before = keywordMatcher.beforePercent(keywords, profile);
+        if (coverage.atsMatchPercent() < before) {
+            capped = capKeywords(addLostEvidencedKeywords(capped, profile, keywords), keywords);
+            coverage = keywordMatcher.match(KeywordMatcher.resumeText(capped), keywords, profile);
+        }
         return new TailorResponseDto("", rating, verdictFor(rating), strengths, gaps, coverage.atsMatchPercent(),
-                keywordMatcher.beforePercent(keywords, profile),
-                coverage.toKeywords(), capped, metricSuggestions(capped), List.of(), mode, null);
+                before, coverage.toKeywords(), capped, metricSuggestions(capped), List.of(), mode, null);
+    }
+
+    /** Adds allowed profile skills that match a JD keyword but were omitted from the draft skills. */
+    private TailorResponseDto.Resume ensureKeywordSkills(TailorResponseDto.Resume resume,
+            TailorProfileDto profile, List<String> keywords) {
+        if (keywords == null || keywords.isEmpty()) {
+            return resume;
+        }
+        Map<String, String> allowed = allowedSkills(profile);
+        Set<String> present = new HashSet<>();
+        resume.skills().forEach(g -> g.items().forEach(i -> present.add(i.strip().toLowerCase(Locale.ROOT))));
+        List<String> missing = new ArrayList<>();
+        for (String keyword : keywords) {
+            if (keyword == null || keyword.isBlank()) {
+                continue;
+            }
+            String canonical = allowed.get(keyword.strip().toLowerCase(Locale.ROOT));
+            if (canonical == null) {
+                canonical = catalog.find(keyword.strip())
+                        .map(entry -> allowed.get(entry.name().strip().toLowerCase(Locale.ROOT))).orElse(null);
+            }
+            if (canonical != null && present.add(canonical.strip().toLowerCase(Locale.ROOT))) {
+                missing.add(canonical);
+            }
+        }
+        return missing.isEmpty() ? resume : withSkillsAdded(resume, missing);
+    }
+
+    /** Safety net: evidenced keywords still lost after skills/bullets are listed in the skills section. */
+    private TailorResponseDto.Resume addLostEvidencedKeywords(TailorResponseDto.Resume resume,
+            TailorProfileDto profile, List<String> keywords) {
+        String evidence = KeywordMatcher.profileText(profile);
+        String text = KeywordMatcher.resumeText(resume);
+        List<String> lost = new ArrayList<>();
+        if (keywords != null) {
+            for (String keyword : keywords) {
+                if (keyword != null && !keyword.isBlank() && keywordMatcher.contains(evidence, keyword)
+                        && !keywordMatcher.contains(text, keyword)) {
+                    lost.add(keyword.strip());
+                }
+            }
+        }
+        return lost.isEmpty() ? resume : withSkillsAdded(resume, lost);
+    }
+
+    private static TailorResponseDto.Resume withSkillsAdded(TailorResponseDto.Resume resume, List<String> items) {
+        List<TailorResponseDto.SkillGroup> groups = new ArrayList<>(resume.skills());
+        if (groups.isEmpty()) {
+            groups.add(new TailorResponseDto.SkillGroup("Skills", List.copyOf(items)));
+        } else {
+            var first = groups.get(0);
+            List<String> merged = new ArrayList<>(first.items());
+            merged.addAll(items);
+            groups.set(0, new TailorResponseDto.SkillGroup(first.group(), merged));
+        }
+        return new TailorResponseDto.Resume(resume.headline(), resume.summary(), groups, resume.experience(),
+                resume.projects(), resume.education());
+    }
+
+    /** Swaps original bullets back in for evidenced keywords the rewrite or cleanup dropped. */
+    private TailorResponseDto.Resume restoreLostBullets(TailorResponseDto.Resume resume,
+            TailorProfileDto profile, List<String> keywords) {
+        if (keywords == null || keywords.isEmpty()) {
+            return resume;
+        }
+        String evidence = KeywordMatcher.profileText(profile);
+        TailorResponseDto.Resume current = resume;
+        for (String keyword : keywords) {
+            if (keyword == null || keyword.isBlank() || !keywordMatcher.contains(evidence, keyword)
+                    || keywordMatcher.contains(KeywordMatcher.resumeText(current), keyword)) {
+                continue;
+            }
+            current = restoreFromWork(current, profile, keyword, keywords);
+            if (keywordMatcher.contains(KeywordMatcher.resumeText(current), keyword)) {
+                continue;
+            }
+            current = restoreFromProjects(current, profile, keyword, keywords);
+        }
+        return current;
+    }
+
+    private TailorResponseDto.Resume restoreFromWork(TailorResponseDto.Resume resume, TailorProfileDto profile,
+            String keyword, List<String> keywords) {
+        for (int i = 0; i < profile.workHistory().size() && i < resume.experience().size(); i++) {
+            for (String original : profile.workHistory().get(i).bullets()) {
+                if (original != null && keywordMatcher.contains(original, keyword)) {
+                    return withBullet(resume, true, i, original, keywords);
+                }
+            }
+        }
+        return resume;
+    }
+
+    private TailorResponseDto.Resume restoreFromProjects(TailorResponseDto.Resume resume, TailorProfileDto profile,
+            String keyword, List<String> keywords) {
+        for (int i = 0; i < profile.projects().size() && i < resume.projects().size(); i++) {
+            for (String original : profile.projects().get(i).bullets()) {
+                if (original != null && keywordMatcher.contains(original, keyword)) {
+                    return withBullet(resume, false, i, original, keywords);
+                }
+            }
+        }
+        return resume;
+    }
+
+    private TailorResponseDto.Resume withBullet(TailorResponseDto.Resume resume, boolean experience, int index,
+            String bullet, List<String> keywords) {
+        if (experience) {
+            List<TailorResponseDto.Experience> copy = new ArrayList<>(resume.experience());
+            var entry = copy.get(index);
+            copy.set(index, new TailorResponseDto.Experience(entry.title(), entry.company(), entry.start(),
+                    entry.end(), mergedBullets(entry.bullets(), bullet.strip(), keywords)));
+            return new TailorResponseDto.Resume(resume.headline(), resume.summary(), resume.skills(), copy,
+                    resume.projects(), resume.education());
+        }
+        List<TailorResponseDto.Project> copy = new ArrayList<>(resume.projects());
+        var entry = copy.get(index);
+        copy.set(index, new TailorResponseDto.Project(entry.name(), entry.techStack(),
+                mergedBullets(entry.bullets(), bullet.strip(), keywords), entry.dates(), entry.links()));
+        return new TailorResponseDto.Resume(resume.headline(), resume.summary(), resume.skills(), resume.experience(),
+                copy, resume.education());
+    }
+
+    /** Appends the restored bullet, replacing the last keyword-free bullet when the section is full (4). */
+    private List<String> mergedBullets(List<String> bullets, String bullet, List<String> keywords) {
+        List<String> merged = new ArrayList<>(bullets);
+        if (merged.contains(bullet)) {
+            return merged;
+        }
+        if (merged.size() < 4) {
+            merged.add(bullet);
+            return merged;
+        }
+        for (int i = merged.size() - 1; i >= 0; i--) {
+            boolean hasKeyword = false;
+            for (String keyword : keywords) {
+                if (keyword != null && keywordMatcher.contains(merged.get(i), keyword)) {
+                    hasKeyword = true;
+                    break;
+                }
+            }
+            if (!hasKeyword) {
+                merged.set(i, bullet);
+                return merged;
+            }
+        }
+        merged.add(bullet);
+        return merged;
     }
 
     static double deterministicRating(ScoreBreakdownDto breakdown) {

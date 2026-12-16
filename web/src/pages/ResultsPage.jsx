@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createSavedSearch, createSearch, getDeepLinks, getProfile, getSearchResults, searchStreamUrl } from '../api/client'
+import { createApplication, createSavedSearch, createSearch, deleteApplication, getApplications, getDeepLinks, getProfile, getSearchResults, searchStreamUrl } from '../api/client'
 import { applyResultsView, mergeJobs, portalLinks, postedAgo, sourceTag } from './resultsView'
 import TailorPanel from '../components/TailorPanel'
 import Spinner from '../components/Spinner'
@@ -24,9 +24,12 @@ function ScoreRing({ score }) {
   )
 }
 
-function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }) {
+function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor, animationIndex = 0, marked = false, marking = false, onMarkApplied }) {
   return (
-    <article className="glass-surface flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:gap-4 sm:p-5">
+    <article
+      style={{ animationDelay: `${Math.min(animationIndex, 10) * 40}ms` }}
+      className="rise glass-surface flex flex-col gap-3 rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5 sm:flex-row sm:gap-4 sm:p-5"
+    >
       <ScoreRing score={job.score} />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -94,6 +97,34 @@ function JobCard({ job, freshnessDays, tailorEnabled, tailorDisabled, onTailor }
               Tailor resume for this job
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => onMarkApplied(job)}
+            disabled={marking}
+            title={marked ? 'Click to remove the applied mark' : 'Mark this job as applied'}
+            className={`tick-btn ml-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-60 ${
+              marked
+                ? 'marked border border-emerald-300 bg-emerald-500/15 text-emerald-800 shadow-sm'
+                : 'glass-surface-soft text-slate-700'
+            }`}
+          >
+            {marking ? (
+              <Spinner className="size-4" />
+            ) : (
+              <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" opacity="0.45" />
+                <path
+                  className="tick-check"
+                  d="M8 12.5 L10.8 15.2 L16.2 9"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            {marked ? 'Applied' : 'Mark applied'}
+          </button>
         </div>
       </div>
     </article>
@@ -127,11 +158,28 @@ export default function ResultsPage() {
   const [tailorCache, setTailorCache] = useState({})
   const [openTailorJobId, setOpenTailorJobId] = useState(null)
   const [tailorRunning, setTailorRunning] = useState(false)
+  const [marked, setMarked] = useState({})
+  const [markingId, setMarkingId] = useState(null)
   const eventSourceRef = useRef(null)
   const tailorEnabled = import.meta.env.VITE_FEATURE_TAILOR === 'true'
 
   useEffect(() => {
     let active = true
+
+    // Restore already-marked jobs after navigation or a full page reload.
+    const loadMarkedApplications = async (page = 0, collected = {}) => {
+      const data = await getApplications(page, 50)
+      for (const application of data.items ?? []) {
+        if (application.jobId) collected[application.jobId] = application.id
+      }
+      if (page + 1 < (data.totalPages ?? 1)) {
+        await loadMarkedApplications(page + 1, collected)
+      } else if (active) {
+        setMarked({ ...collected })
+      }
+    }
+    loadMarkedApplications().catch((e) => active && setError(e.message))
+
     // New search (e.g. after a freshness rerun): drop the previous search's stream state.
     setSources({})
     setFinished(false)
@@ -263,13 +311,46 @@ export default function ResultsPage() {
     }
   }
 
+  // Toggle: untick deletes the application; tick creates it (id is kept per job for unticking).
+  const markApplied = async (job) => {
+    if (!search?.profileId || markingId) return
+    const applicationId = marked[job.id]
+    setMarkingId(job.id)
+    setError('')
+    try {
+      if (applicationId) {
+        await deleteApplication(applicationId)
+        setMarked((current) => {
+          const next = { ...current }
+          delete next[job.id]
+          return next
+        })
+      } else {
+        const created = await createApplication({
+          jobId: job.id,
+          title: job.title,
+          company: job.company,
+          location: job.location,
+          applyUrl: job.applyUrl,
+          source: job.source,
+          profileId: search.profileId,
+        })
+        setMarked((current) => ({ ...current, [job.id]: created?.id ?? true }))
+      }
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setMarkingId(null)
+    }
+  }
+
   // Freshness/scope edits only change the view until a new search runs: offer Search when they differ.
   const paramsDirty =
     !!search &&
     (view.freshnessDays !== String(search.maxAgeDays ?? 7) || view.scope !== (search.scope ?? 'country'))
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="rise mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Fresh jobs for you</h1>
         <button
@@ -431,7 +512,7 @@ export default function ResultsPage() {
       )}
 
       <section className="space-y-4">
-        {visible.map((job) => (
+        {visible.map((job, index) => (
           <div key={job.id} className="space-y-4">
             <JobCard
               job={job}
@@ -439,6 +520,10 @@ export default function ResultsPage() {
               tailorEnabled={tailorEnabled}
               tailorDisabled={tailorRunning && openTailorJobId !== job.id}
               onTailor={(clicked) => setOpenTailorJobId(clicked.id)}
+              animationIndex={index}
+              marked={Boolean(marked[job.id])}
+              marking={markingId === job.id}
+              onMarkApplied={markApplied}
             />
             {tailorEnabled && openTailorJobId === job.id && (
               <TailorPanel

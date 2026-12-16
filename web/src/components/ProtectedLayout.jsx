@@ -57,6 +57,9 @@ export default function ProtectedLayout() {
           <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
             <span className="hidden px-2 text-sm text-slate-600 md:inline">{user.email}</span>
             <nav aria-label="Account navigation" className="flex items-center gap-1 sm:gap-2">
+              <Link to="/applications" className="glass-nav-link flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b4fd6]">
+                Applications
+              </Link>
               <Link to="/saved-searches" className="glass-nav-link flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b4fd6]">
                 Saved searches
               </Link>

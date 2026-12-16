@@ -64,7 +64,7 @@ export default function UploadPage() {
   }
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-8">
+    <main className="rise mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-8">
       <section>
         <p className="text-sm font-semibold uppercase tracking-[0.16em] text-sky-700">A clearer path to your next role</p>
         <h1 className="mt-4 max-w-xl text-4xl font-semibold leading-tight tracking-tight text-sky-950 sm:text-5xl">

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ResultsPage from './ResultsPage'
-import { createSavedSearch, createSearch, tailorJob } from '../api/client'
+import { createApplication, createSavedSearch, createSearch, deleteApplication, getApplications, tailorJob } from '../api/client'
 
 const instances = []
 
@@ -27,6 +27,9 @@ class FakeEventSource {
 vi.mock('../api/client', () => ({
   createSearch: vi.fn(async () => ({ searchId: 'next' })),
   createSavedSearch: vi.fn(async () => ({ id: 'saved-1' })),
+  createApplication: vi.fn(async () => ({ id: 'app-1', status: 'WAITING_FOR_REPLY' })),
+  deleteApplication: vi.fn(async () => {}),
+  getApplications: vi.fn(async () => ({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 1 })),
   getSearchResults: vi.fn(async () => ({
     searchId: 'search-1',
     profileId: 'profile-1',
@@ -99,6 +102,10 @@ describe('ResultsPage streaming', () => {
     instances.length = 0
     global.EventSource = FakeEventSource
     vi.mocked(createSavedSearch).mockClear()
+    vi.mocked(createApplication).mockClear()
+    vi.mocked(deleteApplication).mockClear()
+    vi.mocked(getApplications).mockReset()
+    vi.mocked(getApplications).mockResolvedValue({ items: [], page: 0, size: 50, totalElements: 0, totalPages: 1 })
     vi.mocked(tailorJob).mockClear()
     vi.mocked(createSearch).mockClear()
   })
@@ -240,5 +247,61 @@ describe('ResultsPage streaming', () => {
 
     expect(screen.getByText('Tagged Role')).toBeInTheDocument()
     expect(screen.getByText('Greenhouse')).toBeInTheDocument()
+  })
+
+  it('restores an already-marked job after the results page reloads', async () => {
+    vi.mocked(getApplications).mockResolvedValue({
+      items: [{ id: 'app-1', jobId: 'a', title: 'Java Role' }],
+      page: 0,
+      size: 50,
+      totalElements: 1,
+      totalPages: 1,
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/results/search-1']}>
+        <Routes>
+          <Route path="/results/:searchId" element={<ResultsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: 'Fresh jobs for you' })
+    act(() => instances[0].emit('jobs', { source: 'good', jobs: [job('a', 'Java Role', 90, 1)] }))
+
+    expect(await screen.findByRole('button', { name: 'Applied' })).toHaveClass('marked')
+  })
+
+  it('marks a job as applied with the search profile snapshot', async () => {
+    render(
+      <MemoryRouter initialEntries={['/results/search-1']}>
+        <Routes>
+          <Route path="/results/:searchId" element={<ResultsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: 'Fresh jobs for you' })
+    act(() => instances[0].emit('jobs', { source: 'good', jobs: [job('a', 'Java Role', 90, 1)] }))
+    expect(screen.getByText('Java Role')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark applied' }))
+
+    expect(createApplication).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jobId: 'a',
+        title: 'Java Role',
+        company: 'Acme',
+        applyUrl: 'https://acme.example/a',
+        profileId: 'profile-1',
+      }),
+    )
+    const appliedButton = await screen.findByRole('button', { name: 'Applied' })
+    expect(appliedButton).toHaveClass('marked')
+    expect(appliedButton).not.toBeDisabled()
+
+    fireEvent.click(appliedButton)
+
+    expect(deleteApplication).toHaveBeenCalledWith('app-1')
+    const unticked = await screen.findByRole('button', { name: 'Mark applied' })
+    expect(unticked).not.toHaveClass('marked')
   })
 })

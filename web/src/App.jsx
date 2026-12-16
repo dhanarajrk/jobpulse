@@ -6,6 +6,7 @@ import ResultsPage from './pages/ResultsPage'
 import LoginPage from './pages/LoginPage'
 import AccountPage from './pages/AccountPage'
 import SavedSearchesPage from './pages/SavedSearchesPage'
+import ApplicationsPage from './pages/ApplicationsPage'
 import PrivacyPage from './pages/PrivacyPage'
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="/results/:searchId" element={<ResultsPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/saved-searches" element={<SavedSearchesPage />} />
+            <Route path="/applications" element={<ApplicationsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/upload" replace />} />
         </Routes>

@@ -153,7 +153,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="profile-page">
+    <main className="profile-page rise">
       {parsedBy && (
         <p className="profile-notice profile-helper glass-surface-soft rounded-xl px-3 py-2">Parsed by {parsedBy}</p>
       )}

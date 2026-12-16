@@ -32,7 +32,7 @@ Project: resume-based fresh job finder. Google login, upload a resume, parse it 
 ## Stack (fixed)
 Java 21, Spring Boot 3.x, Maven, Spring Security (OAuth2 client and resource server), PostgreSQL + Flyway, Redis, RabbitMQ (Spring AMQP), Spring Mail, Resilience4j, Micrometer + Prometheus + Grafana, PDFBox + POI, RestClient, React 18 + Vite in **JavaScript (JSX)** with Tailwind CSS and React Router, Docker Compose, Caddy, GitHub Actions, JUnit 5 + Mockito + Testcontainers + WireMock, Vitest. Phase 2 only: Spring AI.
 
-Not used: TypeScript, Kafka, Zipkin/OpenTelemetry, Eureka, Config Server, Kubernetes, service mesh, Keycloak, Google JavaScript SDK, application tracker, state libraries.
+Not used: TypeScript, Kafka, Zipkin/OpenTelemetry, Eureka, Config Server, Kubernetes, service mesh, Keycloak, Google JavaScript SDK, state libraries.
 
 ## Stages
 - Stage A: single module `app/` with packages `resume`, `jobs`, `matching`, then `auth` (A10) and `notify` (A11). Packages talk only through interfaces.
@@ -43,7 +43,7 @@ Not used: TypeScript, Kafka, Zipkin/OpenTelemetry, Eureka, Config Server, Kubern
 - Full spec: `docs/JOB_FINDER_SPEC.md` (the spec wins over every other doc)
 - Reasons for decisions: `docs/SYSTEM_DESIGN.md` (read only if asked)
 - Spec by section: `docs/sections/`
-- Tasks in order: `docs/tasks/` A1 to A11, B1 to B6, C1 to C3
+- Tasks in order: `docs/tasks/` A1 to A11, B1 to B6, C1 to C3, D1 (application tracking)
 
 ## Style
 - Plain, readable code the author can explain in an interview.

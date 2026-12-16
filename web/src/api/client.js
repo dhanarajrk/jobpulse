@@ -92,6 +92,22 @@ export function deleteSavedSearch(id) {
   return request(`/saved-searches/${id}`, { method: 'DELETE' })
 }
 
+export function createApplication(payload) {
+  return request('/applications', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function getApplications(page = 0, size = 10) {
+  return request(`/applications?page=${page}&size=${size}`)
+}
+
+export function updateApplicationStatus(id, status) {
+  return request(`/applications/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
+}
+
+export function deleteApplication(id) {
+  return request(`/applications/${id}`, { method: 'DELETE' })
+}
+
 export function getSearchResults(searchId) {
   return request(`/searches/${searchId}/results`)
 }

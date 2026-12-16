@@ -68,4 +68,75 @@ class TailorPostProcessorTest {
         assertTrue(response.resume().education().stream().noneMatch(e -> e.degree().contains("State University")),
                 response.resume().education().toString());
     }
+
+    @Test
+    void draftOmittingKeywordSkillDoesNotRegressBelowBefore() {
+        // Model returns only Java; Spring Boot is a real profile skill + JD keyword, Kubernetes is a gap.
+        TailorDraftJson draft = new TailorDraftJson(6.0, List.of(), List.of(),
+                new TailorDraftJson.DraftResume("x", "Engineer",
+                        List.of(new TailorDraftJson.DraftSkillGroup("Language", List.of("Java"))),
+                        List.of(new TailorDraftJson.DraftExperience("Software Engineer", "Acme", "2022-01", "2024-01",
+                                List.of("Built services for many users"))),
+                        List.of(), List.of()));
+        var response = postProcessor.process(draft, KeywordMatcherTest.profile(), KeywordMatcherTest.job("role"),
+                new ScoreBreakdownDto(60, 0, 0, 0, 0, 0, List.of("Java"), List.of()),
+                List.of("Java", "Spring Boot", "Kubernetes"));
+
+        assertEquals(67, response.beforeAtsMatchPercent());
+        assertEquals(response.beforeAtsMatchPercent(), response.atsMatchPercent(), response.toString());
+        assertTrue(response.keywords().covered().containsAll(List.of("Java", "Spring Boot")),
+                response.keywords().toString());
+    }
+
+    @Test
+    void rewriteDroppingBulletOnlyKeywordRestoresOriginalBullet() {
+        // "webhooks" exists only in an original work bullet (not a listed skill); the rewrite drops it.
+        var profile = new TailorProfileDto("Test User", "Java Developer", 24, false, List.of("Java Developer"),
+                List.of(new SkillDto("Java", "language", "advanced", "Built Java APIs")),
+                List.of(),
+                List.of(),
+                List.of(new TailorProfileDto.WorkHistory("Software Engineer", "Acme", "2022-01", "2024-01", 24,
+                        List.of("Built webhook integrations for payments", "Did things"))),
+                "IN", "Karnataka", List.of("Bengaluru"), List.of("Java"));
+        TailorDraftJson draft = new TailorDraftJson(6.0, List.of(), List.of(),
+                new TailorDraftJson.DraftResume("x", "Engineer",
+                        List.of(new TailorDraftJson.DraftSkillGroup("Language", List.of("Java"))),
+                        List.of(new TailorDraftJson.DraftExperience("Software Engineer", "Acme", "2022-01", "2024-01",
+                                List.of("Built payment services"))),
+                        List.of(), List.of()));
+        var response = postProcessor.process(draft, profile, KeywordMatcherTest.job("role"),
+                new ScoreBreakdownDto(60, 0, 0, 0, 0, 0, List.of("Java"), List.of()),
+                List.of("Java", "webhook"));
+
+        assertEquals(100, response.beforeAtsMatchPercent());
+        assertEquals(response.beforeAtsMatchPercent(), response.atsMatchPercent(), response.toString());
+        assertTrue(response.resume().experience().stream().flatMap(e -> e.bullets().stream())
+                .anyMatch(b -> b.toLowerCase().contains("webhook")), response.resume().experience().toString());
+    }
+
+    @Test
+    void evidenceOnlyKeywordDoesNotRegressBelowBefore() {
+        // "webhook" appears only in a skill's evidence text (not a skill name, not any bullet).
+        var profile = new TailorProfileDto("Test User", "Java Developer", 24, false, List.of("Java Developer"),
+                List.of(new SkillDto("Java", "language", "advanced", "Built Java APIs with webhook callbacks")),
+                List.of(),
+                List.of(),
+                List.of(new TailorProfileDto.WorkHistory("Software Engineer", "Acme", "2022-01", "2024-01", 24,
+                        List.of("Built payment services"))),
+                "IN", "Karnataka", List.of("Bengaluru"), List.of("Java"));
+        TailorDraftJson draft = new TailorDraftJson(6.0, List.of(), List.of(),
+                new TailorDraftJson.DraftResume("x", "Engineer",
+                        List.of(new TailorDraftJson.DraftSkillGroup("Language", List.of("Java"))),
+                        List.of(new TailorDraftJson.DraftExperience("Software Engineer", "Acme", "2022-01", "2024-01",
+                                List.of("Built payment services"))),
+                        List.of(), List.of()));
+        var response = postProcessor.process(draft, profile, KeywordMatcherTest.job("role"),
+                new ScoreBreakdownDto(60, 0, 0, 0, 0, 0, List.of("Java"), List.of()),
+                List.of("Java", "webhook", "GraphQL"));
+
+        assertEquals(67, response.beforeAtsMatchPercent());
+        assertEquals(response.beforeAtsMatchPercent(), response.atsMatchPercent(), response.toString());
+        assertTrue(response.keywords().covered().containsAll(List.of("Java", "webhook")),
+                response.keywords().toString());
+    }
 }

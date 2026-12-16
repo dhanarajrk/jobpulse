@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.jobpulse.common.OwnerResolver;
 import com.jobpulse.common.Scope;
+import com.jobpulse.common.dto.FullProfileDto;
 import com.jobpulse.common.dto.ScoredJobDto;
 import com.jobpulse.common.dto.SkillDto;
 import com.jobpulse.common.dto.TailorProfileDto;

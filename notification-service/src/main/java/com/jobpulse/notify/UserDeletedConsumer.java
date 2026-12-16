@@ -13,16 +13,19 @@ import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
-/** Purges saved searches on user.deleted. Natural idempotency: deleting by owner twice is a no-op. */
+/** Purges saved searches and tracked applications on user.deleted. Natural idempotency: deleting by owner twice is a no-op. */
 @Component
 public class UserDeletedConsumer {
 
     private final SavedSearchService searches;
+    private final JobApplicationService applications;
     private final ObjectMapper mapper;
     private final ManualAck manual;
 
-    public UserDeletedConsumer(SavedSearchService searches, ObjectMapper mapper, ManualAck manual) {
+    public UserDeletedConsumer(SavedSearchService searches, JobApplicationService applications,
+            ObjectMapper mapper, ManualAck manual) {
         this.searches = searches;
+        this.applications = applications;
         this.mapper = mapper;
         this.manual = manual;
     }
@@ -32,7 +35,9 @@ public class UserDeletedConsumer {
             @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) throws IOException {
         manual.handle(channel, deliveryTag, () -> {
             var envelope = Messages.parse(mapper, new String(message.getBody(), StandardCharsets.UTF_8));
-            searches.deleteAllForUser(Messages.payloadId(envelope, "userId"));
+            var userId = Messages.payloadId(envelope, "userId");
+            searches.deleteAllForUser(userId);
+            applications.deleteAllForUser(userId);
         });
     }
 }

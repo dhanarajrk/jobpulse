@@ -80,7 +80,7 @@ Secondary goal: showcase **Spring Boot + microservices** (missing from the autho
 **Testing**
 - JUnit 5, Mockito, Testcontainers (Postgres, Redis, RabbitMQ), WireMock, JaCoCo (70% line coverage gate on service and domain code), Vitest, and a smoke-test script run in CI against the Compose stack
 
-**Explicitly NOT used (do not add):** TypeScript, Kafka, Zipkin or OpenTelemetry tracing, Eureka, Config Server, Kubernetes, a service mesh, an application tracker, any scraping tool, any state-management library, the Google JavaScript SDK, Keycloak or any external identity server, ClamAV.
+**Explicitly NOT used (do not add):** TypeScript, Kafka, Zipkin or OpenTelemetry tracing, Eureka, Config Server, Kubernetes, a service mesh, any scraping tool, any state-management library, the Google JavaScript SDK, Keycloak or any external identity server, ClamAV. (An application tracker was added later as task D1 by owner request; see `docs/tasks/D1-application-tracking.md`.)
 
 ## 5. Architecture
 

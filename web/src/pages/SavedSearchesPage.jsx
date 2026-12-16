@@ -44,7 +44,7 @@ export default function SavedSearchesPage() {
     })
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <main className="rise mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="text-2xl font-semibold">Saved searches</h1>
 
       {error && (
@@ -66,10 +66,11 @@ export default function SavedSearchesPage() {
       )}
 
       <ul className="space-y-3">
-        {items.map((search) => (
+        {items.map((search, index) => (
           <li
             key={search.id}
-            className="glass-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+            style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
+            className="rise glass-surface flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 transition-transform duration-300 hover:-translate-y-0.5"
           >
             <div>
               <p className="font-medium">{search.name}</p>

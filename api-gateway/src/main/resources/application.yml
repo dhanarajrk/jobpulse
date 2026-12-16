@@ -30,7 +30,7 @@ spring:
         - id: notification-service
           uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8084}
           predicates:
-            - Path=/api/saved-searches/**,/api/unsubscribe
+            - Path=/api/saved-searches/**,/api/applications/**,/api/unsubscribe
       globalcors:
         cors-configurations:
           '[/**]':
