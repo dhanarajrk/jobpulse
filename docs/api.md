@@ -109,20 +109,27 @@ Verified on 2026-12-10 against the official OpenAPI spec at
   is supported. The page number is also a path segment (`/search/1`). An unsupported country
   disables the source (`supports` returns false); missing `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`
   disables it too, with no HTTP call.
-- Query parameters used: `app_id`, `app_key`, `results_per_page=20`, `what` (one generated query),
-  `where` (the search state, else the first city), `max_days_old` (the search freshness window) and
+- Query parameters used: `app_id`, `app_key`, `results_per_page=50`, `what` (only the best generated
+  query — primary title + top skill), `max_days_old` (the search freshness window) and
   `sort_by=date`. An `Accept: application/json` header is sent to avoid the JSONP default.
+  `where` is scope-aware: Adzuna treats it as a geocentre plus a radius (`distance`, default 5 km,
+  which would return almost nothing for a state), so CITY sends the first location + `distance=50`,
+  STATE sends the state (else first location) + `distance=400`, and COUNTRY sends neither.
 - Response fields used: `id`, `title`, `company.display_name`, `location.display_name`,
-  `description`, `redirect_url`, `created` (ISO-8601 instant) and `contract_type`
-  (`permanent` maps to `full-time`, `contract` to `contract`).
+  `description`, `redirect_url`, `created` (ISO-8601 instant), `contract_time`
+  (`full_time` → `full-time`, `part_time` → `part-time`) with `contract_type` as fallback
+  (`permanent`/`contract`/`temporary` pass through unchanged).
 - Differences from the ATS sources: `description` is truncated by Adzuna to 500 characters, so
   skill detection sees a snippet rather than the full posting; `redirect_url` is an Adzuna-hosted
   redirect that must be used for the apply link under Adzuna's terms, so dedupe cannot prefer a
   company-owned ATS link for these jobs.
-- Published free limits are 25 requests/minute and 250/day (higher weekly and monthly caps);
-  commercial use is a 14-day trial followed by a licence, and attribution is required. Up to eight
-  queries per search are cached for 15 minutes in Redis, so a normal refresh of one search uses far
-  fewer calls than the raw query count. Keys live only in `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`.
+- Quota discipline (re-verified 2026-12-17): the account's free quota is only 25 requests, so each
+  search spends exactly **one** request (results are cached per source for 24 hours in Redis), a
+  429/quota failure is never retried or counted by the circuit breaker, and the unattended daily
+  digest search (`InternalSearchController`) excludes `adzuna` entirely. (The published free limits
+  were previously recorded here as 25 requests/minute and 250/day; the implementation follows the
+  stricter account quota.) Commercial use is a 14-day trial followed by a licence, and attribution
+  is required. Keys live only in `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`.
 
 ### Deep links (9.3C, never fetched)
 

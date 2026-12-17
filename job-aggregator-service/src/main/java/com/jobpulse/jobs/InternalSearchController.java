@@ -51,9 +51,11 @@ public class InternalSearchController {
         ProfileDto scoringProfile = SearchService.withSearchLocation(profile, country, state, locations,
                 request.remoteOk());
         // Digests always look at the last day only (spec 12).
+        // Adzuna is deliberately absent: its 25-request free quota is reserved for interactive
+        // searches, and this unattended daily run must not drain it.
         SearchRequest searchRequest = new SearchRequest(country, scope, state, locations, 1, global, senior,
                 profile.targetTitles(), requiredSkills, profile.totalExperienceMonths(), profile.isFresher(),
-                false, List.of());
+                false, List.of("greenhouse", "lever", "ashby", "jsearch"));
         List<Job> jobs = jobSearchService.search(searchRequest);
         return scoring.rank(ownerResolver.currentOwnerId(), scoringProfile, jobs, Instant.now());
     }

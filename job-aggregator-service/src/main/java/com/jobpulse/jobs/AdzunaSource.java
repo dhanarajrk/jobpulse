@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
@@ -11,17 +12,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import com.jobpulse.common.InternalAuth;
+import com.jobpulse.common.Scope;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
-/** Reads fresh jobs from Adzuna's keyed search API (spec 9.3B). */
+/**
+ * Reads fresh jobs from Adzuna's keyed search API (spec 9.3B, developer.adzuna.com/docs/search).
+ * Quota discipline matters: the free tier allows only 25 requests, so each search spends exactly
+ * one — the best generated query at the maximum page size — and quota failures are never retried.
+ */
 public class AdzunaSource implements JobSource {
 
+    private static final Logger log = LoggerFactory.getLogger(AdzunaSource.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final int RESULTS_PER_PAGE = 50;
 
     private static final Set<String> COUNTRIES = Set.of(
             "gb", "us", "at", "au", "be", "br", "ca", "ch", "de", "es", "fr",
@@ -38,7 +47,9 @@ public class AdzunaSource implements JobSource {
     }
 
     public AdzunaSource(String appId, String appKey) {
-        this(appId, appKey, "https://api.adzuna.com", new Resilience(), new QueryGenerator());
+        // ignoreQuota: a 429 must not be retried or breaker-counted — retrying a dead quota only burns it.
+        this(appId, appKey, "https://api.adzuna.com", new Resilience(Duration.ofSeconds(15), true),
+                new QueryGenerator());
     }
 
     AdzunaSource(String appId, String appKey, String baseUrl, Resilience resilience, QueryGenerator queries) {
@@ -64,31 +75,37 @@ public class AdzunaSource implements JobSource {
         if (!supports(request)) {
             return List.of();
         }
-        String country = country(request);
-        String where = location(request);
-        List<RawJob> jobs = new ArrayList<>();
-        for (String query : queries.generate(request)) {
-            try {
-                String json = resilience.call(id(), () -> search(country, where, query, request.maxAgeDays()));
-                jobs.addAll(map(json));
-            } catch (Exception e) {
-                // One failed query must not drop the results of the others.
-            }
+        List<String> generated = queries.generate(request);
+        if (generated.isEmpty()) {
+            return List.of();
         }
-        return jobs;
+        try {
+            String json = resilience.call(id(), () -> search(country(request), request, generated.get(0)));
+            return map(json);
+        } catch (Exception e) {
+            // Never log the exception or URL: the request carries app_key.
+            log.warn("Adzuna search failed: {}", e.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
-    private String search(String country, String where, String query, int maxAgeDays) {
+    private String search(String country, SearchRequest request, String query) {
+        String where = where(request);
         return client.get()
-                .uri(uri -> uri.path("/v1/api/jobs/{country}/search/1")
-                        .queryParam("app_id", appId)
-                        .queryParam("app_key", appKey)
-                        .queryParam("results_per_page", 20)
-                        .queryParam("what", query)
-                        .queryParam("sort_by", "date")
-                        .queryParam("max_days_old", maxAgeDays)
-                        .queryParamIfPresent("where", Optional.ofNullable(where))
-                        .build(Map.of("country", country)))
+                .uri(uri -> {
+                    var builder = uri.path("/v1/api/jobs/{country}/search/1")
+                            .queryParam("app_id", appId)
+                            .queryParam("app_key", appKey)
+                            .queryParam("results_per_page", RESULTS_PER_PAGE)
+                            .queryParam("what", query)
+                            .queryParam("sort_by", "date")
+                            .queryParam("max_days_old", request.maxAgeDays());
+                    if (where != null) {
+                        builder.queryParam("where", where)
+                                .queryParam("distance", distance(request));
+                    }
+                    return builder.build(Map.of("country", country));
+                })
                 .header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .retrieve()
                 .body(String.class);
@@ -115,7 +132,7 @@ public class AdzunaSource implements JobSource {
                     text(item.path("company"), "display_name"), location,
                     JobSource.isRemote(location) || JobSource.isRemote(text(item, "title")),
                     postedAt(item), text(item, "redirect_url"), text(item, "description"),
-                    employmentType(text(item, "contract_type")), null));
+                    employmentType(text(item, "contract_time"), text(item, "contract_type")), null));
         }
         return jobs;
     }
@@ -128,13 +145,28 @@ public class AdzunaSource implements JobSource {
         return request.country() == null ? "" : request.country().toLowerCase(Locale.ROOT);
     }
 
-    private static String location(SearchRequest request) {
-        if (request.state() != null && !request.state().isBlank()) {
-            return request.state();
-        }
+    // Adzuna's `where` is a geocentre plus a radius (`distance`, default 5km — a state at 5km would
+    // return almost nothing), so the scope picks both. COUNTRY sends no where: the path already scopes.
+    private static String where(SearchRequest request) {
+        return switch (request.scope()) {
+            case COUNTRY -> null;
+            case CITY -> firstLocation(request);
+            case STATE -> firstNonBlank(request.state(), firstLocation(request));
+        };
+    }
+
+    private static int distance(SearchRequest request) {
+        return request.scope() == Scope.STATE ? 400 : 50;
+    }
+
+    private static String firstLocation(SearchRequest request) {
         return request.locations().stream()
                 .filter(value -> value != null && !value.isBlank())
                 .findFirst().orElse(null);
+    }
+
+    private static String firstNonBlank(String first, String second) {
+        return first != null && !first.isBlank() ? first : second;
     }
 
     private static Instant postedAt(JsonNode item) {
@@ -153,13 +185,21 @@ public class AdzunaSource implements JobSource {
         }
     }
 
-    private static String employmentType(String contract) {
-        if (contract == null) {
+    private static String employmentType(String contractTime, String contractType) {
+        if (contractTime != null) {
+            return switch (contractTime.toLowerCase(Locale.ROOT)) {
+                case "full_time" -> "full-time";
+                case "part_time" -> "part-time";
+                default -> null;
+            };
+        }
+        if (contractType == null) {
             return null;
         }
-        return switch (contract.toLowerCase(Locale.ROOT)) {
-            case "permanent" -> "full-time";
+        return switch (contractType.toLowerCase(Locale.ROOT)) {
+            case "permanent" -> "permanent";
             case "contract" -> "contract";
+            case "temporary" -> "temporary";
             default -> null;
         };
     }
