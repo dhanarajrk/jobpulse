@@ -43,6 +43,3 @@ Thumbs.db
 
 # Uploaded resumes (should never be stored, but just in case)
 uploads/
-*.pdf
-*.docx
-!docs/**/*.pdf
