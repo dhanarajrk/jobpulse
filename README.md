@@ -17,6 +17,8 @@ RabbitMQ · Docker Compose + Caddy
 
 ## Demo flow (60 seconds)
 
+![JobPulse demo: upload a resume, review parsed skills, see scored fresh jobs, get a daily digest](docs/demo.gif)
+
 1. **Sign in** — Google in production; locally, the dev-profile login form
    (no Google keys needed).
 2. **Upload a resume** (PDF/DOCX) — the file is deleted right after text
