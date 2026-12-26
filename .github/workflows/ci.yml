@@ -138,6 +138,11 @@ jobs:
           load: true
           push: false
           tags: jobpulse-${{ matrix.service }}:ci
+          # no-cache: the Dockerfiles run `apk upgrade`, and a restored GHA
+          # cache layer silently replays the old upgrade (stale busybox/
+          # sqlite) while the Trivy DB moves on. Rebuild fresh every scan.
+          pull: true
+          no-cache: true
           cache-from: type=gha,scope=trivy-${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=trivy-${{ matrix.service }}
       # Trivy via pinned docker image, not trivy-action: v0.28.0 of the action

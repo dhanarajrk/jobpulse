@@ -24,3 +24,28 @@ CVE-2026-47884
 # Not exploitable here: no MVC view rendering / error views (JSON APIs only).
 # Revisit at Boot 4 migration.
 CVE-2026-59281
+# CVE-2026-59282: Spring Framework 6.2.x DoS via unbounded list growth in
+# data binding (spring-beans). Fixed only in 7.0.9. Not exploitable here:
+# no @ModelAttribute/WebDataBinder property-path binding anywhere; inputs
+# are @RequestBody JSON records or scalar @RequestParam/@PathVariable.
+CVE-2026-59282
+# CVE-2026-47889: Spring Framework 6.2.x Jetty reactive adapter drops the
+# SameSite cookie attribute (spring-web in WebFlux-on-Jetty). Fixed only
+# in 7.0.9. Not exploitable here: no Jetty anywhere (gateway is Reactor
+# Netty, services are servlet/Tomcat).
+CVE-2026-47889
+# CVE-2026-59313: Spring Framework 6.2.x SSE stream corruption in the MVC
+# functional web framework (spring-webmvc). Fixed only in 7.0.9. Not
+# exploitable here: no RouterFunction/HandlerFunction endpoints; the one
+# SSE endpoint is an annotated @RestController SseEmitter (job-aggregator).
+CVE-2026-59313
+# CVE-2026-47893: Spring Framework 6.2.x request headers in exception
+# reasons from HandshakeWebsocketService (spring-webflux). Fixed only in
+# 7.0.9. Not exploitable here: no WebSocket endpoints/handlers registered.
+CVE-2026-47893
+# CVE-2026-59284: Spring Cloud Commons 4.3.x has no allow list for keys
+# when the writable /actuator/env endpoint is enabled (spring-cloud-context,
+# api-gateway). Fixed only in 5.0.3 (Boot 4 train). Not exploitable here:
+# env is not exposed at all (every service exposes only health,prometheus),
+# so it cannot be written to.
+CVE-2026-59284
